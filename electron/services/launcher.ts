@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, screen, shell } from 'electron';
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,11 +8,13 @@ import { broadcast } from './bus';
 import { getTargetDisplay } from './system';
 import { enter as enterGaming, exit as exitGaming } from './gaming';
 import { launchShellApp } from './apps';
+import { braveExe, braveProfile } from './brave';
 import { currentBattery, onBattery, type BatteryInfo } from './battery';
 import FULLSCREEN_PS from '../ps/fullscreen.ps1';
 
 // Streaming services rely on Widevine DRM, which stock Electron does not ship. So official sites/apps are opened in the
-// PC's own Edge/Chrome (which has Widevine) in a fullscreen app window with a dedicated profile. DRM is never bypassed.
+// PC's own Brave (installed with MY SMART TV), Edge or Chrome, which can use Widevine, in a fullscreen app window with a
+// dedicated profile. DRM is never bypassed.
 
 const TV_UA = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36';
 
@@ -27,7 +29,14 @@ const VLC = [path.join(PF, 'VideoLAN\\VLC\\vlc.exe'), path.join(PF86, 'VideoLAN\
 const firstExisting = (l: string[]) => l.find((p) => { try { return fs.existsSync(p); } catch { return false; } }) || '';
 
 export function detectBrowsers() {
-  return { edge: firstExisting(EDGE), chrome: firstExisting(CHROME), vlc: firstExisting(VLC) };
+  return { brave: braveExe(), edge: firstExisting(EDGE), chrome: firstExisting(CHROME), vlc: firstExisting(VLC) };
+}
+
+// Each engine keeps its own TV profile (sign-ins, extensions). Edge and Chrome keep the folder used by earlier versions.
+function profileFor(exe: string): string {
+  const dir = /[\\/]brave\.exe$/i.test(exe) ? braveProfile() : path.join(app.getPath('userData'), 'browser-profile');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
 }
 
 let child: ChildProcess | null = null;
@@ -39,19 +48,24 @@ function pickBrowser(): string {
   if (pref === 'chrome' && b.chrome) return b.chrome;
   if (pref === 'edge' && b.edge) return b.edge;
   if (pref === 'default') return '';
-  return b.edge || b.chrome || '';
+  return b.brave || b.edge || b.chrome || '';
 }
 
 function getMainWindow(): BrowserWindow | null {
   return BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w !== returnWin) || null;
 }
 
-// A small always-on-top "back to MY SMART TV" pill shown while an external app/browser/VLC owns the screen, so a touchpad,
-// air mouse or phone remote can always get back without a keyboard shortcut.
+// A small always-on-top "back to MY SMART TV" pill for when an external app/browser/VLC owns the screen, so a touchpad,
+// air mouse or phone remote can always get back without a keyboard shortcut. It auto-hides: visible for a few seconds
+// after something opens, then out of the way until the pointer is pushed into the screen's top-left corner.
+const PILL_INTRO_MS = 5000; // visible right after an app opens
+const PILL_LINGER_MS = 1500; // stays this long after the pointer leaves it
+const PILL_CORNER = 24; // size of the corner (in screen points) that brings it back
 let returnWin: BrowserWindow | null = null;
+let pointerWatch: NodeJS.Timeout | null = null;
 // The pill also shows the clock and (on laptops/tablets) the battery level, because a full-screen app hides the taskbar.
 const RETURN_HTML = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent;overflow:hidden;font-family:'Segoe UI',sans-serif;-webkit-user-select:none">
-<style>#bar{display:inline-flex;gap:8px;height:44px;opacity:.6;transition:opacity .25s}body:hover #bar{opacity:1}
+<style>#bar{display:inline-flex;gap:8px;height:44px;opacity:.85;transition:opacity .25s}body:hover #bar{opacity:1}
 #st{display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 16px;border-radius:22px;background:rgba(10,13,31,.84);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap}
 .bt{display:inline-block;position:relative;width:26px;height:12px;border:2px solid #fff;border-radius:3px}.bt:after{content:'';position:absolute;right:-5px;top:2px;width:3px;height:6px;background:#fff;border-radius:0 2px 2px 0}.bt i{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}</style>
 <div id="bar"><a href="mystv://home" style="display:flex;align-items:center;justify-content:center;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.55);letter-spacing:.04em;white-space:nowrap">&#8962;&nbsp; MY SMART TV</a>
@@ -77,12 +91,30 @@ function showReturnButton() {
   returnWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   returnWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(RETURN_HTML));
   returnWin.webContents.once('did-finish-load', () => void pushStatus(currentBattery()));
-  returnWin.once('ready-to-show', () => returnWin?.showInactive());
+  returnWin.once('ready-to-show', () => { returnWin?.showInactive(); autoHide(d.bounds); });
   unsubBattery?.(); unsubBattery = onBattery((b) => void pushStatus(b));
   statusTimer = setInterval(() => void pushStatus(currentBattery()), 30_000);
 }
 let unsubBattery: (() => void) | null = null;
 let statusTimer: NodeJS.Timeout | null = null;
+
+// A hidden window receives no mouse events (and blocks no clicks), so the pointer position is polled instead.
+function autoHide(screenArea: Electron.Rectangle) {
+  if (pointerWatch) clearInterval(pointerWatch);
+  let hideAt = Date.now() + PILL_INTRO_MS;
+  pointerWatch = setInterval(() => {
+    const w = returnWin;
+    if (!w || w.isDestroyed()) return;
+    const p = screen.getCursorScreenPoint();
+    const within = (right: number, bottom: number) => p.x >= screenArea.x && p.y >= screenArea.y && p.x < right && p.y < bottom;
+    const b = w.getBounds();
+    const wanted = within(screenArea.x + PILL_CORNER, screenArea.y + PILL_CORNER) || (w.isVisible() && within(b.x + b.width + 16, b.y + b.height + 16));
+    if (wanted) {
+      hideAt = Math.max(hideAt, Date.now() + PILL_LINGER_MS);
+      if (!w.isVisible()) { w.showInactive(); w.moveTop(); }
+    } else if (w.isVisible() && Date.now() > hideAt) w.hide();
+  }, 150);
+}
 
 // Update the pill's battery text and resize the (transparent) window to fit, so it never blocks more of the app than needed.
 async function pushStatus(b: BatteryInfo) {
@@ -96,6 +128,7 @@ async function pushStatus(b: BatteryInfo) {
 function hideReturnButton() {
   unsubBattery?.(); unsubBattery = null;
   if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+  if (pointerWatch) { clearInterval(pointerWatch); pointerWatch = null; }
   if (returnWin && !returnWin.isDestroyed()) returnWin.destroy();
   returnWin = null;
 }
@@ -167,10 +200,8 @@ export function launchUrl(url: string, opts: { tv?: boolean; label?: string; gam
     return { ok: true };
   }
   if (child && child.pid) execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], () => undefined);
-  const profile = path.join(app.getPath('userData'), 'browser-profile');
-  fs.mkdirSync(profile, { recursive: true });
   const args = [
-    `--user-data-dir=${profile}`, `--app=${url}`, '--start-fullscreen', '--no-first-run', '--no-default-browser-check',
+    `--user-data-dir=${profileFor(exe)}`, `--app=${url}`, '--start-fullscreen', '--no-first-run', '--no-default-browser-check',
     '--autoplay-policy=no-user-gesture-required', '--disable-features=TranslateUI',
   ];
   if (opts.tv) args.push(`--user-agent=${TV_UA}`);
@@ -200,13 +231,11 @@ export function launchUrl(url: string, opts: { tv?: boolean; label?: string; gam
 export function openBrowserSetup(url: string): { ok: boolean; error?: string } {
   if (!/^https:\/\//i.test(url)) return { ok: false, error: 'Only https addresses can be opened.' };
   const b = detectBrowsers();
-  const exe = b.edge || b.chrome;
+  const exe = pickBrowser() || b.brave || b.edge || b.chrome;
   if (!exe) { shell.openExternal(url).catch(() => undefined); return { ok: true }; }
-  const profile = path.join(app.getPath('userData'), 'browser-profile');
-  fs.mkdirSync(profile, { recursive: true });
   const w = getMainWindow();
   if (child && child.pid) execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], () => undefined);
-  const mine = spawn(exe, [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--new-window', url], { stdio: 'ignore' });
+  const mine = spawn(exe, [`--user-data-dir=${profileFor(exe)}`, '--no-first-run', '--no-default-browser-check', '--new-window', url], { stdio: 'ignore' });
   child = mine; childLabel = 'Browser setup';
   mine.on('exit', () => { if (child === mine) { child = null; bringTvToFront('browser-closed'); } });
   mine.on('error', () => { if (child === mine) { child = null; bringTvToFront('browser-error'); } });

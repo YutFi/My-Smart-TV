@@ -36,7 +36,9 @@ export async function syncApps(force = false) {
       const cur = nativeApps[builtin];
       if (cur && list.some((x) => x.appId === cur)) continue;
       const pick = list.find((x) => /^[A-Za-z]:\\/.test(x.appId)) || list[0];
-      nativeApps[builtin] = pick.appId; nativeChanged = true; added.push(pick.name);
+      nativeApps[builtin] = pick.appId; nativeChanged = true;
+      // only announce it when the tile will actually open the Windows app
+      if (builtin === 'spotify' || !st.settings.appsInBrowser) added.push(pick.name);
     }
     // a linked Windows app that was uninstalled: fall back to the website instead of a tile that opens nothing
     const liveIds = new Set(found.map((a) => a.appId));

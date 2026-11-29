@@ -12,6 +12,7 @@ import { previewScreensaver } from '../components/Screensaver';
 import { play } from '../lib/sfx';
 import { fmtBytes } from '../lib/format';
 import { Header } from './Titles';
+import { allowWidevine } from '../lib/brave';
 import type { Profile } from '../../shared/types';
 
 const SECTIONS = [
@@ -246,10 +247,12 @@ function Network() {
       <SectionTitle>YouTube</SectionTitle>
       <TextField label="YouTube Data API key (optional)" mask value={s.youtubeKey} placeholder="Enables in-app YouTube search & trending" onChange={(v) => updateSettings({ youtubeKey: v }).then(() => toast('YouTube key saved', 'ok'))} />
       <SectionTitle>Streaming</SectionTitle>
-      <ChoiceRow label="Browser for streaming apps" desc="Netflix, Disney+, Prime Video etc. need a DRM-capable browser." value={s.browser} onChange={(v) => updateSettings({ browser: v })} options={[{ value: 'auto', label: 'Automatic (Edge, then Chrome)' }, { value: 'edge', label: 'Microsoft Edge' }, { value: 'chrome', label: 'Google Chrome' }, { value: 'default', label: 'Windows default browser' }]} />
+      <ChoiceRow label="Browser for streaming apps" desc="Netflix, Disney+, Prime Video etc. need a DRM-capable browser." value={s.browser} onChange={(v) => updateSettings({ browser: v })} options={[{ value: 'auto', label: 'Automatic (Brave, then Edge, then Chrome)' }, { value: 'brave', label: 'Brave' }, { value: 'edge', label: 'Microsoft Edge' }, { value: 'chrome', label: 'Google Chrome' }, { value: 'default', label: 'Windows default browser' }]} />
+      <BraveRows />
+      <ToggleRow label="Open streaming apps in the browser" desc="Netflix, YouTube, Disney+ and the other tiles open in the browser above, even if the Windows app is installed. Spotify always uses its desktop app when you have it." value={s.appsInBrowser} onChange={(v) => updateSettings({ appsInBrowser: v })} />
       <ToggleRow label="Add new streaming apps automatically" desc="Streaming and entertainment apps you install (Netflix, Disney+, Plex, VLC, Spotify and others) are added to Apps and Home by themselves." value={s.autoAddApps} onChange={(v) => updateSettings({ autoAddApps: v })} />
       <SettingRow label="Microsoft Store" desc="Browse and install apps." right="Open ›" onSelect={() => api.launch.store()} />
-      <SettingRow label="Ad blocker for streaming apps & websites" desc="Opens the streaming browser with its toolbar so you can add a blocker such as uBlock Origin from the Edge Add-ons store (click “Get”). It then works in every app and website you open from MY SMART TV." right="Open store ›" onSelect={() => api.launch.browserSetup('https://microsoftedge.microsoft.com/addons/search/ublock').then((r) => { if (!r.ok) toast(r.error || 'Could not open the browser', 'error'); })} />
+      <SettingRow label="Ad blocker for streaming apps & websites" desc="Brave has its own blocker (Shields, the lion icon). In Edge, add one such as uBlock Origin from the Edge Add-ons store; this opens the store in the streaming browser." right="Open store ›" onSelect={() => api.launch.browserSetup('https://microsoftedge.microsoft.com/addons/search/ublock').then((r) => { if (!r.ok) toast(r.error || 'Could not open the browser', 'error'); })} />
       <SettingRow label="Browser profile (sign-ins & extensions)" desc="Opens the streaming browser normally so you can sign in to sites or manage extensions." right="Open ›" onSelect={() => api.launch.browserSetup('https://www.bing.com/').then((r) => { if (!r.ok) toast(r.error || 'Could not open the browser', 'error'); })} />
       <ChoiceRow label="Region" desc="Used for trending, availability and radio." value={s.region} onChange={(v) => updateSettings({ region: v })} options={[['MY', 'Malaysia'], ['SG', 'Singapore'], ['ID', 'Indonesia'], ['TH', 'Thailand'], ['PH', 'Philippines'], ['IN', 'India'], ['GB', 'United Kingdom'], ['US', 'United States'], ['AU', 'Australia']].map(([value, label]) => ({ value, label }))} />
       <SectionTitle>Network media servers</SectionTitle>
@@ -257,6 +260,18 @@ function Network() {
       <TextField label="Update server (optional)" value={feed} mode="url" placeholder="https://your-server/updates/" onChange={(v) => { setFeed(v); try { localStorage.setItem('updateFeed', v); } catch { /* ignore */ } }} />
     </div>
   );
+}
+
+// Brave is installed together with MY SMART TV; these rows cover a failed install and the DRM switch.
+export function BraveRows() {
+  const st = useAsync(() => api.brave.status(), []);
+  const [busy, setBusy] = useState(false);
+  const b = st.data;
+  if (!b) return null;
+  if (!b.installed) {
+    return <SettingRow label="Brave browser" desc="Not installed. Downloads it from Brave and installs it; your other browsers are not changed." right={busy ? 'Installing…' : 'Install ›'} onSelect={async () => { if (busy) return; setBusy(true); const r = await api.brave.install(); setBusy(false); toast(r.ok ? 'Brave installed' : r.error || 'Brave could not be installed', r.ok ? 'ok' : 'error', 6000); st.reload(); }} />;
+  }
+  return <SettingRow label="Protected video in Brave (Widevine)" desc="Needed for Netflix, Disney+, Prime Video and similar. Brave downloads this Google component once you allow it." right={b.widevine ? '✓ allowed' : 'Allow ›'} onSelect={async () => { if (!b.widevine && (await allowWidevine())) st.reload(); }} />;
 }
 
 function Parental() {
@@ -319,6 +334,7 @@ const SCHEME_LABELS: Record<string, string> = { Deep: 'Deep (blue-violet — mat
 
 // Optional Spotify customisation (Spicetify + Marketplace + the Sleek theme). Never automatic: the user must agree first.
 function SpotifySettings() {
+  const settings = useApp().settings;
   const st = useAsync(() => api.spicetify.status(), []);
   const [scheme, setScheme] = useState('Deep');
   const [ask, setAsk] = useState(false);
@@ -337,7 +353,9 @@ function SpotifySettings() {
         <>
           <SettingRow label="Spotify for Windows" desc={(s.spotifyInstalled ? 'Spotify desktop app found.' : s.storeVersion ? 'You have the Microsoft Store edition of Spotify. It can’t be customised, so installing below adds the regular desktop app NEXT TO it — yours is never removed.' : 'No Spotify found — installing below adds the desktop app.') + (s.storeVersion && s.spotifyInstalled ? ' Your Microsoft Store Spotify is also still installed and untouched.' : '')} right={s.spotifyInstalled ? '✓ desktop app' : s.storeVersion ? 'Store edition' : 'Not installed'} />
           {!s.storeVersion && <SettingRow label="Spotify from the Microsoft Store" desc="Not installed. Get it back from the Store if you prefer it." right="Open Store ›" onSelect={() => api.launch.store('pdp:9NCBCSZSJRSB')} />}
-          <SettingRow label="Spicetify + Marketplace" desc={s.installed ? `Installed${s.theme ? ' — theme: ' + s.theme : ''}. Open Spotify and look for “Marketplace” in the sidebar to browse more themes and extensions.` : 'Not installed.'} right={s.installed ? '✓ installed' : ''} />
+          <SettingRow label="Spicetify + Marketplace" desc={s.needsRepair ? 'Spotify has lost Spicetify (usually after a Spotify update). It is put back automatically when Spotify is closed.' : s.installed ? `Installed${s.theme ? ' — theme: ' + s.theme : ''}. Open Spotify and look for “Marketplace” in the sidebar to browse more themes and extensions.` : 'Not installed.'} right={s.needsRepair ? '⚠ needs repair' : s.installed ? '✓ installed' : ''} />
+          {s.needsRepair && <Button primary icon="🔧" onSelect={async () => { setProg({ pct: 1, message: 'Starting…' }); const r = await api.spicetify.repair(); if (r.result !== 'repaired' && r.result !== 'failed') { setProg(null); st.reload(); } }}>Repair now (closes Spotify)</Button>}
+          <ToggleRow label="Keep Spicetify installed (block Spotify updates)" desc={'Stops Spotify updating itself, which is what removes Spicetify. You stop receiving Spotify’s fixes until you turn this off.' + (s.installed && settings.spotifyBlockUpdates && !s.updatesBlocked ? ' Not active yet: close Spotify and it is applied within a few minutes.' : '')} value={settings.spotifyBlockUpdates} onChange={async (v) => { await updateSettings({ spotifyBlockUpdates: v }); if (s.installed) { const r = await api.spicetify.blockUpdates(v); if (!r.ok) toast(r.error || 'Could not change Spotify updates', 'error', 6000); st.reload(); } }} />
           <ChoiceRow label="Theme colour scheme" desc="Sleek is installed; you can change schemes or add other themes later from the Marketplace." value={scheme} onChange={setScheme} options={Object.keys(SCHEME_LABELS).map((k) => ({ value: k, label: SCHEME_LABELS[k] }))} />
           <Button primary icon="✨" onSelect={() => setAsk(true)}>{s.installed ? 'Re-apply Spicetify, Marketplace & theme' : 'Install Spicetify, Marketplace & theme'}</Button>
           <div className="flex gap-[0.8rem]">
@@ -348,7 +366,7 @@ function SpotifySettings() {
       )}
       {ask && (
         <Confirm title="Install Spicetify?" confirmLabel="Yes, install" onClose={() => setAsk(false)} onConfirm={() => { setProg({ pct: 1, message: 'Starting…' }); api.spicetify.install(scheme); }}
-          message={'MY SMART TV will ' + (s && !s.spotifyInstalled ? 'add the regular Spotify desktop app from Spotify (signature-checked) next to anything you already have — nothing is removed or replaced — then ' : '') + 'download Spicetify, the Marketplace and the Sleek theme from GitHub (checked against their published checksums), close Spotify, patch the Spotify desktop app, and start it again. This modifies Spotify’s own program files, which Spotify’s terms don’t formally allow, and a Spotify update can undo it (just run this again). Nothing is deleted, and Restore here undoes the Spicetify changes at any time.'} />
+          message={'MY SMART TV will ' + (s && !s.spotifyInstalled ? 'add the regular Spotify desktop app from Spotify (signature-checked) next to anything you already have — nothing is removed or replaced — then ' : '') + 'download Spicetify, the Marketplace and the Sleek theme from GitHub (checked against their published checksums), close Spotify, patch the Spotify desktop app, and start it again. This modifies Spotify’s own program files, which Spotify’s terms don’t formally allow. ' + (settings.spotifyBlockUpdates ? 'So that it stays installed, Spotify’s self-updates are then blocked (you can turn that off on this screen). ' : 'If a Spotify update removes it, MY SMART TV puts it back. ') + 'Restore here undoes the changes at any time.'} />
       )}
       {askRestore && <Confirm title="Restore Spotify?" confirmLabel="Restore" onClose={() => setAskRestore(false)} onConfirm={async () => { const r = await api.spicetify.restore(); toast(r.ok ? 'Spotify restored to its original state' : r.error || 'Restore failed', r.ok ? 'ok' : 'error', 6000); st.reload(); }} message="Spotify will be closed, returned to its original (unmodified) state and restarted. The Marketplace and theme will disappear until you install them again. Spotify itself, your account and your tiles are kept." />}
       {prog && (

@@ -1,7 +1,7 @@
 {
     "name": "my-smart-tv",
     "productName": "MY SMART TV",
-    "version": "1.7.1",
+    "version": "1.8.0",
     "description": "Turn your Windows PC into a Smart TV box over HDMI.",
     "author": "MY SMART TV",
     "private": true,
@@ -44,6 +44,7 @@
             "artifactName": "MY-SMART-TV-Setup-${version}.${ext}"
         },
         "nsis": {
+            "include": "build/installer.nsh",
             "oneClick": false,
             "perMachine": false,
             "allowToChangeInstallationDirectory": true,

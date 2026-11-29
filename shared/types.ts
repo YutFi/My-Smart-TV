@@ -34,7 +34,10 @@ export interface Settings {
   // network / apis
   tmdbKey: string; // stored encrypted at rest, returned masked to the renderer
   youtubeKey: string;
-  browser: 'auto' | 'edge' | 'chrome' | 'default';
+  browser: 'auto' | 'brave' | 'edge' | 'chrome' | 'default';
+  appsInBrowser: boolean; // streaming apps open in the browser even when a Windows app is installed (Spotify excepted)
+  widevineAsked: boolean; // the Brave DRM question was already shown once
+  spotifyBlockUpdates: boolean; // keep Spicetify installed by stopping Spotify's self-update
   // smart
   screensaverMinutes: number; // 0 = off
   screensaverStyle: 'auto' | 'aurora' | 'stars' | 'bokeh' | 'waves' | 'grid' | 'artwork';
@@ -94,6 +97,9 @@ export const DEFAULT_SETTINGS: Settings = {
   tmdbKey: '',
   youtubeKey: '',
   browser: 'auto',
+  appsInBrowser: true,
+  widevineAsked: false,
+  spotifyBlockUpdates: true,
   screensaverMinutes: 5,
   screensaverStyle: 'auto',
   gamingMode: true,

@@ -26,7 +26,11 @@ export function Apps() {
   const [manage, setManage] = useState(false);
   const [name, setName] = useState(''); const [url, setUrl] = useState('https://');
   const recent = (recents.data || []).map((id) => STREAMING_APPS.find((a) => a.id === id)).filter((a) => a && !settings.hiddenApps.includes(a.id)) as typeof STREAMING_APPS;
-  const noBrowser = browsers.data && !browsers.data.edge && !browsers.data.chrome;
+  const noBrowser = browsers.data && !browsers.data.brave && !browsers.data.edge && !browsers.data.chrome;
+  const pref = settings.browser;
+  const engine = pref === 'default' ? 'your default browser'
+    : pref === 'edge' && browsers.data?.edge ? 'Microsoft Edge' : pref === 'chrome' && browsers.data?.chrome ? 'Google Chrome'
+      : browsers.data?.brave ? 'Brave' : browsers.data?.edge ? 'Microsoft Edge' : browsers.data?.chrome ? 'Google Chrome' : 'your browser';
   return (
     <PageScroll>
       <Header title="Streaming Apps" subtitle="Opens the official service in full screen. Sign in once — your session is remembered." />
@@ -46,7 +50,7 @@ export function Apps() {
         <Button icon="↻" onSelect={async () => { await syncApps(true); sites.reload(); toast('Checked for new streaming apps', 'info', 2500); }}>Scan now</Button>
       </div>
       {settings.autoAddApps && <div className="px-[3.5rem] pb-[0.4rem] text-[1.05rem] text-white/45">Install a streaming or entertainment app from the Microsoft Store and it appears here and on Home by itself.</div>}
-      {noBrowser && <div className="mx-[3.5rem] mb-[0.8rem] rounded-xl bg-amber-500/15 px-[1.2rem] py-[0.8rem] text-[1.1rem] text-amber-200">Microsoft Edge or Google Chrome wasn’t found, so apps will open in your default browser instead.</div>}
+      {noBrowser && <div className="mx-[3.5rem] mb-[0.8rem] rounded-xl bg-amber-500/15 px-[1.2rem] py-[0.8rem] text-[1.1rem] text-amber-200">Brave, Microsoft Edge or Google Chrome wasn’t found, so apps will open in your default browser instead. Install Brave in Settings → Network.</div>}
       {recent.length > 0 && <Row title="Recently Opened">{recent.map((a) => <AppTile key={a.id} app={a} fk={`r:${a.id}`} />)}</Row>}
       <Row title="All Apps">{STREAMING_APPS.filter((a) => !settings.hiddenApps.includes(a.id)).map((a) => <AppTile key={a.id} app={a} fk={`a:${a.id}`} />)}</Row>
       <Row title="My Apps, Programs & Websites" subtitle="Menu key, right-click or press-and-hold a tile to remove it">
@@ -57,7 +61,7 @@ export function Apps() {
         <Card fk="site:add" shape="logo" title="Add website" sub="Name + address" icon="＋" onSelect={() => setAdd(true)} />
       </Row>
       <div className="px-[3.5rem] pt-[1rem] text-[1.05rem] leading-relaxed text-white/50">
-        <b className="text-white/70">Returning to MY SMART TV:</b> click the <b>⌂ MY SMART TV</b> button that floats top-left, press <kbd className="rounded bg-white/10 px-[0.4rem]">Ctrl+Alt+H</kbd> or the remote’s <b>Home</b> key. Streaming websites use DRM that only a full browser provides, so they open in {browsers.data?.edge ? 'Microsoft Edge' : browsers.data?.chrome ? 'Google Chrome' : 'your browser'}.
+        <b className="text-white/70">Returning to MY SMART TV:</b> move the pointer to the screen’s top-left corner and click <b>⌂ MY SMART TV</b> (it hides itself while you watch), press <kbd className="rounded bg-white/10 px-[0.4rem]">Ctrl+Alt+H</kbd> or the remote’s <b>Home</b> key. Streaming websites use DRM that only a full browser provides, so they open in {engine}.
       </div>
       {add && (
         <Modal title="Add website" onClose={() => setAdd(false)} width={56} footer={<><Button onSelect={() => setAdd(false)}>Cancel</Button><Button primary disabled={!/^https?:\/\/.+\..+/.test(url) || !name} onSelect={async () => { await api.lists.toggle(pid(), 'sites', { kind: 'site', ref: url, title: name, image: '' }); setAdd(false); setName(''); setUrl('https://'); sites.reload(); toast('Website added', 'ok'); }}>Save</Button></>}>

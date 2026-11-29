@@ -16,6 +16,7 @@ import { streamHeaders } from './services/stream';
 import { refreshBattery } from './services/battery';
 import * as appsSvc from './services/apps';
 import * as spicetify from './services/spicetify';
+import * as brave from './services/brave';
 
 export const allowedFiles = new Set<string>();
 
@@ -226,8 +227,13 @@ export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (
     const a = STREAMING_APPS.find((x) => x.id === appId);
     if (!a) throw new Error('Unknown app');
     run('INSERT INTO recent_apps(profile_id,app_id,opened) VALUES (?,?,?) ON CONFLICT(profile_id,app_id) DO UPDATE SET opened=excluded.opened', pid, appId, Date.now());
-    if (a.protocol && launcher.launchProtocol(a.protocol)) return { ok: true, via: 'app' };
-    const native = loadSettings().nativeApps?.[a.id];
+    // Spotify stays a desktop app (that is where Spicetify lives); without one it opens the web player in the browser.
+    if (a.id === 'spotify' && (await spicetify.hasAnySpotify())) {
+      await spicetify.repair(); // puts Spicetify back first if a Spotify update removed it; never closes an open Spotify
+      if (a.protocol && launcher.launchProtocol(a.protocol)) return { ok: true, via: 'app' };
+    }
+    // Every other streaming app opens in the browser unless the user prefers the installed Windows apps.
+    const native = loadSettings().appsInBrowser || a.id === 'spotify' ? undefined : loadSettings().nativeApps?.[a.id];
     if (native) { const r = launcher.launchShell(native); if (r.ok) return { ...r, via: 'windows-app' }; }
     const preferWeb = a.id === 'nebula' && loadSettings().nebulaMode === 'web';
     const found = preferWeb ? undefined : (a.exe || []).find((p) => { try { return fs.existsSync(p); } catch { return false; } });
@@ -251,6 +257,11 @@ export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (
   handle('spicetify:install', (_e, scheme: string) => spicetify.install(String(scheme)));
   handle('spicetify:restore', () => spicetify.restore());
   handle('spicetify:open', () => spicetify.openSpotify());
+  handle('spicetify:repair', () => spicetify.repair(true));
+  handle('spicetify:blockUpdates', (_e, on: boolean) => spicetify.setUpdateBlock(!!on));
+  handle('brave:status', () => brave.braveStatus());
+  handle('brave:install', () => brave.installBrave());
+  handle('brave:widevine', () => { launcher.bringTvToFront('brave-settings'); return brave.enableWidevine(); });
   handle('apps:installed', () => appsSvc.listInstalledApps());
   handle('apps:discover', () => appsSvc.discoverMediaApps());
   handle('launch:shellapp', (_e, id: string) => launcher.launchShell(String(id)));

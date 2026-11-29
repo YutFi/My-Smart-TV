@@ -8,6 +8,7 @@ import { Screensaver } from './components/Screensaver';
 import { FocusGlow } from './components/Effects';
 import { Splash } from './components/Splash';
 import { TileMenu } from './components/TileMenu';
+import { WidevinePrompt } from './components/WidevinePrompt';
 import { BootSplash } from './components/BootSplash';
 import { cancelSplash } from './lib/splash';
 import { configureSfx, initSfx, play } from './lib/sfx';
@@ -120,10 +121,15 @@ function AppInner() {
     const t = setInterval(() => api.system.internet().then((o) => appStore.set({ online: o })).catch(() => undefined), 60000);
     api.system.internet().then((o) => appStore.set({ online: o })).catch(() => undefined);
     const off = api.on('tv:foreground', () => { window.focus(); cancelSplash(); play('wake'); setTimeout(() => syncApps(), 1500); });
+    const offKeeper = api.on('spicetify:keeper', (r: { result: string }) => {
+      if (r.result === 'repaired') toast('Spotify had lost Spicetify — it has been put back.', 'ok', 7000);
+      else if (r.result === 'spotify-open') toast('Spotify lost Spicetify. It will be put back when you close Spotify, or use Settings → Spotify → Repair now.', 'info', 9000);
+      else toast('Spicetify could not be put back automatically. See Settings → Spotify.', 'error', 9000);
+    });
     const onFocus = () => { syncApps(); };
     window.addEventListener('focus', onFocus);
     const syncTimer = setInterval(() => syncApps(), 120000);
-    return () => { window.removeEventListener('online', online); window.removeEventListener('offline', offline); clearInterval(t); clearInterval(syncTimer); window.removeEventListener('focus', onFocus); off(); };
+    return () => { window.removeEventListener('online', online); window.removeEventListener('offline', offline); clearInterval(t); clearInterval(syncTimer); window.removeEventListener('focus', onFocus); off(); offKeeper(); };
   }, []);
 
   // ---- apply display settings (layout effect: the theme must be on <html> before child effects read its colours) ----
@@ -179,6 +185,7 @@ function AppInner() {
       {power && <PowerMenu onClose={() => setPower(false)} onProfile={switchProfile} />}
       <FocusGlow />
       <TileMenu />
+      <WidevinePrompt />
       <Splash />
       <PlayerHost />
       <Screensaver />

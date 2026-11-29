@@ -6,6 +6,7 @@ import { STREAMING_APPS, type HistoryItem, type ListItem } from '../../shared/ty
 import { fmtClock, fmtDay } from '../lib/format';
 import { launchWithSplash } from '../lib/splash';
 import { openTileMenu } from '../lib/tiles';
+import { ensureWidevine } from '../lib/brave';
 
 export const openTitle = (t: { kind: 'movie' | 'tv'; id: number }) => nav.push('title', { kind: t.kind, id: t.id });
 
@@ -18,11 +19,12 @@ export const splashColors = (name: string) => { const h = hueOf(name); return { 
 
 export async function launchApp(id: string) {
   const a = STREAMING_APPS.find((x) => x.id === id);
+  await ensureWidevine(id);
   const r = await launchWithSplash({ title: a?.name || id, text: a?.text, color: a?.color || '#8b5cf6', color2: a?.color2 || '#1e1b4b', gaming: a?.gaming }, () => api.launch.app(pid(), id));
   if (r.error === 'cancelled') return;
   if (!r.ok) toast(r.error || 'Could not open the app', 'error');
-  else if (a?.gaming) toast(`Opening ${a.name} — gaming mode on. Click ⌂ MY SMART TV (top-left) to come back`, 'info', 6000);
-  else toast(`Opening ${a?.name}… click ⌂ MY SMART TV (top-left) or press Ctrl+Alt+H to come back`, 'info', 5000);
+  else if (a?.gaming) toast(`Opening ${a.name} — gaming mode on. To come back, move the pointer to the top-left corner and click ⌂ MY SMART TV`, 'info', 6000);
+  else toast(`Opening ${a?.name}… to come back, move the pointer to the top-left corner for ⌂ MY SMART TV, or press Ctrl+Alt+H`, 'info', 5000);
 }
 
 // Desktop clients found on this PC (e.g. Nebula) with their real icons — looked up once.
@@ -65,7 +67,7 @@ export async function openListItem(it: ListItem | HistoryItem, resume = true) {
       const r = await launchWithSplash({ title: it.title, ...splashColors(it.title) }, () => api.launch.shellApp(it.ref));
       if (r.error === 'cancelled') return;
       if (!r.ok) toast(r.error || 'Could not open the app', 'error');
-      else toast(`Opening ${it.title}… click ⌂ MY SMART TV (top-left) to come back`, 'info', 5000);
+      else toast(`Opening ${it.title}… move the pointer to the top-left corner for ⌂ MY SMART TV to come back`, 'info', 5000);
       return;
     }
     case 'exe': {
@@ -73,7 +75,7 @@ export async function openListItem(it: ListItem | HistoryItem, resume = true) {
       const r = await launchWithSplash({ title: it.title, gaming: true, ...splashColors(it.title) }, () => api.launch.exe(it.ref, it.title));
       if (r.error === 'cancelled') return;
       if (!r.ok) toast(r.error || 'Could not start the program', 'error');
-      else toast(`Opening ${it.title} — gaming mode on. Click ⌂ MY SMART TV (top-left) to come back`, 'info', 6000);
+      else toast(`Opening ${it.title} — gaming mode on. To come back, move the pointer to the top-left corner and click ⌂ MY SMART TV`, 'info', 6000);
       return;
     }
     case 'site': {
@@ -81,7 +83,7 @@ export async function openListItem(it: ListItem | HistoryItem, resume = true) {
       const r = await launchWithSplash({ title: it.title, ...splashColors(it.title) }, () => api.launch.url(it.ref, { label: it.title }));
       if (r.error === 'cancelled') return;
       if (!r.ok) toast(r.error || 'Could not open the website', 'error');
-      else toast(`Opening ${it.title}… use the ⌂ MY SMART TV button (top-left) to come back`, 'info', 5000);
+      else toast(`Opening ${it.title}… move the pointer to the top-left corner for the ⌂ MY SMART TV button`, 'info', 5000);
       return;
     }
   }

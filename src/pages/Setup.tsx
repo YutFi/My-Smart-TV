@@ -7,6 +7,7 @@ import { AddPlaylistButtons } from '../components/PlaylistManager';
 import { TextField } from '../components/osk';
 import { useKeys } from '../lib/nav';
 import { AVATARS, STREAMING_APPS } from '../../shared/types';
+import { BraveRows } from './Settings';
 
 const STEPS = ['Welcome', 'Television', 'Resolution', 'Audio', 'Remote', 'Internet', 'Live TV', 'Streaming', 'Profile'];
 
@@ -120,7 +121,8 @@ function Streaming() {
   const s = useApp().settings;
   return <><H sub="Streaming apps open the official service in full screen. They need a DRM-capable browser, and you sign in once with your own account.">Streaming apps</H>
     <Box w={60}>
-      <div className="rounded-xl bg-white/5 px-[1.4rem] py-[0.9rem] text-[1.2rem]">Browser: {b.data?.edge ? <b className="text-emerald-300">Microsoft Edge ✓</b> : b.data?.chrome ? <b className="text-emerald-300">Google Chrome ✓</b> : <b className="text-amber-300">none found — default browser will be used</b>} · VLC: {b.data?.vlc ? <b className="text-emerald-300">found ✓</b> : <span className="text-white/50">not installed (optional)</span>}</div>
+      <div className="rounded-xl bg-white/5 px-[1.4rem] py-[0.9rem] text-[1.2rem]">Browser: {b.data?.brave ? <b className="text-emerald-300">Brave ✓</b> : b.data?.edge ? <b className="text-emerald-300">Microsoft Edge ✓</b> : b.data?.chrome ? <b className="text-emerald-300">Google Chrome ✓</b> : <b className="text-amber-300">none found — default browser will be used</b>} · VLC: {b.data?.vlc ? <b className="text-emerald-300">found ✓</b> : <span className="text-white/50">not installed (optional)</span>}</div>
+      <BraveRows />
       <div className="flex flex-wrap justify-center gap-[0.5rem]">{STREAMING_APPS.slice(0, 11).map((a) => <span key={a.id} className="rounded-full px-[0.9rem] py-[0.3rem] text-[1rem] font-bold" style={{ background: `linear-gradient(135deg, ${a.color}, ${a.color2})` }}>{a.name}</span>)}</div>
       <TextField label="TMDB API key (optional)" mask value={s.tmdbKey} placeholder="Unlocks movie & series discovery" onChange={(v) => updateSettings({ tmdbKey: v })} />
     </Box></>;
