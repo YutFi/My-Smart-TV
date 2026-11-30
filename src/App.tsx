@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
 import { appStore, loadLists, nav, reloadProfiles, routeStore, toast, TABS, updateSettings, useApp, useRoute, playMedia, channelRequest, isKids } from './lib/app';
-import { initNav, setDefaultBack, setDefaultHome, useKeys } from './lib/nav';
+import { configureNav, initNav, setDefaultBack, setDefaultHome, useKeys } from './lib/nav';
 import { Background, TopNav, Toasts } from './components/Shell';
 import { PlayerHost } from './components/PlayerHost';
 import { Screensaver } from './components/Screensaver';
@@ -141,6 +141,8 @@ function AppInner() {
     r.classList.toggle('no-fx', !settings.animatedBackground);
     document.title = 'MY SMART TV';
   }, [settings.theme, settings.uiScale, settings.overscan, settings.animatedBackground]);
+
+  useEffect(() => { configureNav(settings); }, [settings.moveSpeed, settings.stickSensitivity, settings.pointerSensitivity]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // UI sound settings + startup chime (once, after the first screen is ready)
   useEffect(() => { configureSfx({ enabled: settings.uiSounds, volume: settings.uiSoundVolume, sink: settings.audioDeviceId, pack: settings.soundTheme }); }, [settings.uiSounds, settings.uiSoundVolume, settings.audioDeviceId, settings.soundTheme]);

@@ -39,6 +39,8 @@ Layout: `electron/` (main process: SQLite via `node:sqlite`, IPTV/M3U/XMLTV, TMD
 | Menu / Tab | context action |
 | Home, **Ctrl+Alt+H** | return to MY SMART TV from a streaming app |
 
+**Movement sensitivity:** Settings → Remote & Controller sets how fast the highlight travels while a direction is held, how far a controller stick must be pushed, and how readily the highlight follows an air mouse or touchpad.
+
 **Touchpad / air mouse / phone remote with no Esc key:** every screen has an on-screen **◀ Back** button (top-left), **right-click = Back**, and while a streaming app or VLC is on screen a small **⌂ MY SMART TV** button is available in the top-left corner. It shows for 5 seconds, then hides so it does not cover the picture; push the pointer into the top-left corner to bring it back, then click it to come straight back.
 
 **Unified Remote:** use *Basic Input* (arrows/Enter/Esc), *Media* (play/pause, seek), *Keyboard* and the touchpad (air mouse — hovering focuses items). Add a custom button that sends Ctrl+Alt+H to jump back from Netflix etc.

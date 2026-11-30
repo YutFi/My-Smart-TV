@@ -16,6 +16,10 @@ export interface Settings {
   displayId: number | null; // null = primary / auto
   uiScale: number; // 0.8 .. 1.4
   overscan: number; // percent margin 0..10
+  // remote & controller
+  moveSpeed: number; // 1..5, how fast the highlight travels while a direction is held
+  stickSensitivity: number; // 1..5, how far a controller stick must be pushed (5 = lightest touch)
+  pointerSensitivity: 'high' | 'medium' | 'low' | 'off'; // air mouse / touchpad highlight
   // audio
   audioDeviceId: string; // '' = system default
   volume: number; // 0..1
@@ -82,6 +86,9 @@ export const DEFAULT_SETTINGS: Settings = {
   displayId: null,
   uiScale: 1,
   overscan: 2,
+  moveSpeed: 3,
+  stickSensitivity: 3,
+  pointerSensitivity: 'high',
   audioDeviceId: '',
   volume: 1,
   epgUrls: [],

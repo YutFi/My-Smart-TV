@@ -17,7 +17,7 @@ import type { Profile } from '../../shared/types';
 
 const SECTIONS = [
   { id: 'general', label: 'General', icon: '🎛️' }, { id: 'profiles', label: 'Profiles', icon: '👤' }, { id: 'display', label: 'Display', icon: '🖥️' },
-  { id: 'audio', label: 'Audio', icon: '🔊' }, { id: 'live', label: 'Live TV', icon: '📺' }, { id: 'player', label: 'Player', icon: '▶️' },
+  { id: 'controls', label: 'Remote & Controller', icon: '🎮' }, { id: 'audio', label: 'Audio', icon: '🔊' }, { id: 'live', label: 'Live TV', icon: '📺' }, { id: 'player', label: 'Player', icon: '▶️' },
   { id: 'network', label: 'Network', icon: '🌐' }, { id: 'spotify', label: 'Spotify', icon: '🎧' }, { id: 'parental', label: 'Parental Control', icon: '🔒' }, { id: 'system', label: 'System', icon: '⚙️' },
 ];
 
@@ -41,7 +41,7 @@ export function Settings() {
           </div>
         </aside>
         <section className="min-w-0 flex-1 pb-[2rem]">
-          {section === 'general' && <General />}{section === 'profiles' && <Profiles />}{section === 'display' && <Display />}{section === 'audio' && <AudioSettings />}
+          {section === 'general' && <General />}{section === 'profiles' && <Profiles />}{section === 'display' && <Display />}{section === 'controls' && <Controls />}{section === 'audio' && <AudioSettings />}
           {section === 'live' && <LiveSettings />}{section === 'player' && <PlayerSettings />}{section === 'network' && <Network />}{section === 'spotify' && <SpotifySettings />}{section === 'parental' && <Parental />}{section === 'system' && <System />}
         </section>
       </div>
@@ -65,7 +65,7 @@ function General() {
       <ChoiceRow label="Language" desc="Applies to movie/series metadata and the navigation bar. Other screens are English." value={s.language} onChange={(v) => updateSettings({ language: v })} options={[{ value: 'en', label: 'English' }, { value: 'ms', label: 'Bahasa Melayu' }, { value: 'zh', label: '中文' }, { value: 'ta', label: 'தமிழ்' }]} />
       <ChoiceRow label="Live wallpaper" desc="The animated or picture/video backdrop behind every screen. It pauses during video and games." value={s.wallpaper} onChange={(v) => { if ((v === 'image' || v === 'video') && !s.wallpaperFile) { pickWallpaper(v); return; } updateSettings({ wallpaper: v }); }} options={[{ value: 'default', label: 'Default (aurora + floating lights)' }, { value: 'gradient', label: 'Flowing colours' }, { value: 'aurora', label: 'Aurora lights' }, { value: 'stars', label: 'Starfield' }, { value: 'bokeh', label: 'Floating bokeh' }, { value: 'waves', label: 'Moonlit waves' }, { value: 'grid', label: 'Neon horizon' }, { value: 'image', label: 'My picture' }, { value: 'video', label: 'My video (loops)' }]} />
       <SettingRow label="Choose a picture or video wallpaper" desc="Copies your file into MY SMART TV so it keeps working if the original moves." right={s.wallpaperFile ? 'Change ›' : 'Choose ›'} onSelect={() => setWpMenu(true)} />
-      <SliderRow label="Wallpaper dimming" desc="Darkens the wallpaper so text stays easy to read." value={s.wallpaperDim} min={0} max={0.8} step={0.05} fmt={(v) => `%`} onChange={(v) => updateSettings({ wallpaperDim: v })} />
+      <SliderRow label="Wallpaper dimming" desc="Darkens the wallpaper so text stays easy to read." value={s.wallpaperDim} min={0} max={0.8} step={0.05} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => updateSettings({ wallpaperDim: v })} />
       <ToggleRow label="Animated backgrounds & effects" desc="Floating light particles, focus glow and shine effects. Turn off on slow PCs. They pause automatically during video and games." value={s.animatedBackground} onChange={(v) => updateSettings({ animatedBackground: v })} />
       <ToggleRow label="Sound effects" desc="Soft sounds when you move, select and go back, plus the startup chime and app launch whoosh." value={s.uiSounds} onChange={(v) => { updateSettings({ uiSounds: v }); if (v) setTimeout(() => play('select'), 80); }} />
       <ChoiceRow label="Sound style" desc="Soft: warm and gentle. Glass: bright bell-like shimmer. Retro: chip-tune beeps." value={s.soundTheme} onChange={(v) => { updateSettings({ soundTheme: v }); setTimeout(() => play('success'), 120); }} options={[{ value: 'soft', label: 'Soft' }, { value: 'glass', label: 'Glass' }, { value: 'retro', label: 'Retro' }]} />
@@ -165,6 +165,22 @@ function Display() {
       <SliderRow label="Overscan-safe margin" desc="Pulls the interface in from the screen edges if your TV crops the picture." value={s.overscan} min={0} max={10} step={1} fmt={(v) => `${v}%`} onChange={(v) => updateSettings({ overscan: v })} />
       <SectionTitle>Window</SectionTitle>
       <SettingRow label="Full screen / desktop" desc="Switch between borderless full screen on the TV and a normal Windows window." right={fs ? 'Go to desktop ›' : 'Back to full screen ›'} onSelect={async () => { await api.system.desktopMode(fs); setFs(!fs); }} />
+    </div>
+  );
+}
+
+const SPEED_LABELS = ['Very slow', 'Slow', 'Normal', 'Fast', 'Fastest'];
+const STICK_LABELS = ['Very low', 'Low', 'Normal', 'High', 'Very high'];
+
+function Controls() {
+  const s = useApp().settings;
+  return (
+    <div className={col}>
+      <SectionTitle>Moving between tiles</SectionTitle>
+      <SliderRow label="Movement speed" desc="How fast the highlight travels while you hold up, down, left or right. A single press always moves one tile." value={s.moveSpeed} min={1} max={5} step={1} fmt={(v) => SPEED_LABELS[v - 1]} onChange={(v) => updateSettings({ moveSpeed: v })} />
+      <SliderRow label="Controller stick sensitivity" desc="Higher moves with a lighter push. Lower it if tiles move by themselves or from a small touch. The D-pad is not affected." value={s.stickSensitivity} min={1} max={5} step={1} fmt={(v) => STICK_LABELS[v - 1]} onChange={(v) => updateSettings({ stickSensitivity: v })} />
+      <ChoiceRow label="Air mouse / touchpad sensitivity" desc="How readily the highlight follows the pointer. Lower it if your hand shakes the highlight onto the wrong tile." value={s.pointerSensitivity} onChange={(v) => updateSettings({ pointerSensitivity: v })} options={[{ value: 'high', label: 'High (follows instantly)' }, { value: 'medium', label: 'Medium' }, { value: 'low', label: 'Low (steadiest)' }, { value: 'off', label: 'Off (click to choose)' }]} />
+      <SettingRow label="Reset to defaults" right="Reset ›" onSelect={() => { updateSettings({ moveSpeed: 3, stickSensitivity: 3, pointerSensitivity: 'high' }); toast('Movement settings reset', 'ok', 2200); }} />
     </div>
   );
 }

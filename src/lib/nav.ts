@@ -27,6 +27,23 @@ function markActive() {
   activityListeners.forEach((f) => f());
 }
 
+// ---- movement sensitivity (Settings → Remote & Controller) ----
+// Each table is indexed by the 1..5 setting; the middle value is the default.
+const REPEAT_MS = [280, 180, 110, 60, 0]; // minimum time between moves while a direction is held (0 = as fast as the remote sends)
+const PAD_MIN_REPEAT_MS = 45; // a controller has no repeat rate of its own, so "fastest" still needs a floor
+const STICK_PUSH = [0.85, 0.72, 0.6, 0.45, 0.3]; // how far the stick must travel to count as a direction
+const POINTER_PX = { high: 0, medium: 40, low: 90, off: Infinity }; // pointer travel needed before the highlight follows it
+const level = (v: number) => Math.min(5, Math.max(1, Math.round(v) || 3)) - 1;
+let moveGap = REPEAT_MS[2];
+let stickPush = STICK_PUSH[2];
+let pointerPx: number = POINTER_PX.high;
+let lastMove = 0;
+export function configureNav(o: { moveSpeed: number; stickSensitivity: number; pointerSensitivity: keyof typeof POINTER_PX }) {
+  moveGap = REPEAT_MS[level(o.moveSpeed)];
+  stickPush = STICK_PUSH[level(o.stickSensitivity)];
+  pointerPx = POINTER_PX[o.pointerSensitivity] ?? POINTER_PX.high;
+}
+
 export function normalize(e: KeyboardEvent): { k: TvKey; ch: string } | null {
   const key = e.key;
   switch (key) {
@@ -88,7 +105,13 @@ export function dispatchKey(k: TvKey, ch = '', ev: KeyboardEvent | null = null, 
     if (h && h(e)) return true;
   }
   switch (k) {
-    case 'up': case 'down': case 'left': case 'right': move(k); return true;
+    case 'up': case 'down': case 'left': case 'right': {
+      // single presses always move; only held-down repeats are paced (0.9 allows for timer jitter)
+      const now = performance.now();
+      if (repeat && now - lastMove < moveGap * 0.9) return true;
+      lastMove = now;
+      move(k); return true;
+    }
     case 'select': case 'space': {
       if (cur && cur.hasAttribute('data-f') && !cur.hasAttribute('data-disabled')) { cur.click(); return true; }
       return false;
@@ -235,6 +258,7 @@ function scheduleRecover() { if (!rafPending) { rafPending = true; requestAnimat
 
 // ---- pointer (air mouse): hovering focuses the item under the cursor ----
 let lastPos = { x: -1, y: -1 };
+let anchor = { x: -1, y: -1 }; // last pointer position on the highlighted item
 let hideTimer: number | undefined;
 function onPointerMove(e: PointerEvent) {
   if (Math.abs(e.clientX - lastPos.x) + Math.abs(e.clientY - lastPos.y) < 4) return;
@@ -245,7 +269,11 @@ function onPointerMove(e: PointerEvent) {
   clearTimeout(hideTimer);
   hideTimer = window.setTimeout(() => document.documentElement.classList.add('hide-cursor'), 3500);
   const t = (e.target as HTMLElement | null)?.closest?.('[data-f]') as HTMLElement | null;
-  if (t && t !== document.activeElement && activeRoot().contains(t) && isVisible(t)) t.focus({ preventScroll: true });
+  if (!t || pointerPx === Infinity) return;
+  if (t === document.activeElement) { anchor = lastPos; return; }
+  // steadier settings ignore small wobbles over a neighbouring item
+  if (Math.hypot(e.clientX - anchor.x, e.clientY - anchor.y) < pointerPx) return;
+  if (activeRoot().contains(t) && isVisible(t)) { anchor = lastPos; t.focus({ preventScroll: true }); }
 }
 
 // ---- game controller ----
@@ -259,12 +287,22 @@ function pollPads() {
       if (!down) { padState.held.delete(key); return; }
       const t = padState.held.get(key);
       if (t === undefined) { padState.held.set(key, now + 420); dispatchKey(k); }
-      else if (now >= t && ['up', 'down', 'left', 'right', 'ff', 'rw', 'volup', 'voldown'].includes(k)) { padState.held.set(key, now + 110); dispatchKey(k, '', null, true); }
+      else if (now >= t && ['up', 'down', 'left', 'right', 'ff', 'rw', 'volup', 'voldown'].includes(k)) {
+        const direction = k === 'up' || k === 'down' || k === 'left' || k === 'right';
+        padState.held.set(key, now + (direction ? Math.max(PAD_MIN_REPEAT_MS, moveGap) : 110));
+        dispatchKey(k, '', null, true);
+      }
     };
     const b = (i: number) => !!p.buttons[i]?.pressed;
     const ax = p.axes[0] || 0; const ay = p.axes[1] || 0;
-    press('up', b(12) || ay < -0.6, 'up'); press('down', b(13) || ay > 0.6, 'down');
-    press('left', b(14) || ax < -0.6, 'left'); press('right', b(15) || ax > 0.6, 'right');
+    // only the stronger stick axis counts, so a diagonal push moves one way; a held direction releases a
+    // little below its trigger point, so a stick resting near the threshold does not fire repeatedly
+    const held = (id: string) => padState.held.has(`${p.index}:${id}`);
+    const bias = (held('up') || held('down') ? 0.1 : 0) - (held('left') || held('right') ? 0.1 : 0);
+    const vertical = Math.abs(ay) + bias > Math.abs(ax);
+    const stick = (id: string, v: number) => v > stickPush - (held(id) ? 0.1 : 0);
+    press('up', b(12) || (vertical && stick('up', -ay)), 'up'); press('down', b(13) || (vertical && stick('down', ay)), 'down');
+    press('left', b(14) || (!vertical && stick('left', -ax)), 'left'); press('right', b(15) || (!vertical && stick('right', ax)), 'right');
     press('a', b(0), 'select'); press('b', b(1), 'back'); press('x', b(2), 'playpause'); press('y', b(3), 'menu');
     press('lb', b(4), 'prev'); press('rb', b(5), 'next'); press('lt', b(6), 'rw'); press('rt', b(7), 'ff');
     press('start', b(9), 'home'); press('sel', b(8), 'menu'); press('ps', b(16), 'home'); // PS / Xbox guide button = Home
