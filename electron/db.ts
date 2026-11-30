@@ -64,6 +64,9 @@ export function initDb() {
     tmdb_id INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS idx_media_folder ON media(folder_id);
+  CREATE TABLE IF NOT EXISTS search_history (
+    profile_id INTEGER NOT NULL, query TEXT NOT NULL COLLATE NOCASE, updated INTEGER NOT NULL, PRIMARY KEY (profile_id, query)
+  );
   CREATE TABLE IF NOT EXISTS recent_apps (
     profile_id INTEGER NOT NULL, app_id TEXT NOT NULL, opened INTEGER NOT NULL, PRIMARY KEY (profile_id, app_id)
   );

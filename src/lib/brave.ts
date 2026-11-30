@@ -6,7 +6,7 @@ import { createStore } from './store';
 // the user allows it, and its own question is hidden behind the full-screen app window.
 export const widevineStore = createStore<{ done: (() => void) | null }>({ done: null });
 
-const NO_DRM = ['youtube', 'twitch', 'nebula', 'spotify'];
+const NO_DRM = ['youtube', 'muse-asia', 'ani-one', 'twitch', 'nebula', 'spotify'];
 
 export async function ensureWidevine(appId: string) {
   const s = appStore.get().settings;

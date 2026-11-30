@@ -75,6 +75,13 @@ export async function search(q: string, maxRating?: string): Promise<Title[]> {
   return res;
 }
 
+// unmapped search answers, for universal search (it needs original titles, countries and popularity)
+export async function searchRaw(q: string, maxRating?: string): Promise<any[]> {
+  const r = await call('/search/multi', { query: q, include_adult: 'false' });
+  const res: any[] = r.results || [];
+  return maxRating && maxRating !== 'all' ? res.filter((x) => !(x.genre_ids || []).some((g: number) => g === 27 || g === 53)) : res; // hide horror/thriller
+}
+
 export async function detail(kind: 'movie' | 'tv', id: number) {
   const r = await call(`/${kind}/${id}`, { append_to_response: 'credits,videos,watch/providers,recommendations,content_ratings,release_dates' });
   const region = loadSettings().region || 'US';

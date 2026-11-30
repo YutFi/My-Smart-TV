@@ -1,6 +1,7 @@
 import type {
   Channel, DisplayInfo, HistoryItem, LibraryFolder, ListItem, MediaItem, Playlist, Profile, Programme, Settings,
 } from '../../shared/types';
+import type { ConnectionTest, ListedLink, MediaResult, SearchProviderInfo, SearchReply, SourceClass, StreamingSource } from '../../shared/search';
 
 declare global {
   interface Window { tv: { invoke(ch: string, ...a: any[]): Promise<any>; on(ch: string, cb: (p: any) => void): () => void; platform: string } }
@@ -137,6 +138,25 @@ export const api = {
   apps: {
     installed: (): Promise<{ name: string; appId: string }[]> => inv('apps:installed'),
     discover: (): Promise<{ name: string; appId: string; builtin?: string }[]> => inv('apps:discover'),
+  },
+  universal: {
+    providers: (): Promise<SearchProviderInfo[]> => inv('search:providers'),
+    run: (pid: number, requestId: string, providerId: string, q: string): Promise<SearchReply> => inv('search:run', pid, requestId, providerId, q),
+    cancel: (requestId: string) => inv('search:cancel', requestId),
+    feed: (pid: number, kind: 'trending' | 'popular'): Promise<MediaResult[]> => inv('search:feed', pid, kind),
+    recommended: (pid: number, id: string): Promise<MediaResult[]> => inv('search:recommended', pid, id),
+    watch: (pid: number, id: string): Promise<ListedLink[]> => inv('search:watch', pid, id),
+    openSite: (sourceId: string, q: string): Promise<{ ok: boolean; error?: string }> => inv('search:openSite', sourceId, q),
+    openLink: (url: string): Promise<{ ok: boolean; error?: string }> => inv('search:openLink', url),
+    history: (pid: number): Promise<string[]> => inv('search:history', pid),
+    remember: (pid: number, q: string) => inv('search:remember', pid, q),
+    forget: (pid: number) => inv('search:forget', pid),
+    sources: (): Promise<StreamingSource[]> => inv('sources:list'),
+    saveSource: (input: { id?: string; name: string; homepage: string; searchUrl?: string; classification?: SourceClass; types?: StreamingSource['types'] }): Promise<StreamingSource[]> => inv('sources:save', input),
+    removeSource: (id: string): Promise<StreamingSource[]> => inv('sources:remove', id),
+    changeSource: (id: string, patch: { enabled?: boolean; classification?: SourceClass }): Promise<StreamingSource[]> => inv('sources:change', id, patch),
+    resetSources: (): Promise<StreamingSource[]> => inv('sources:reset'),
+    testSource: (id: string): Promise<ConnectionTest> => inv('sources:test', id),
   },
   display: { list: (): Promise<DisplayInfo[]> => inv('display:list') },
   system: {

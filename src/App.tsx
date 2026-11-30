@@ -30,12 +30,14 @@ import { Favorites } from './pages/Favorites';
 import { Search } from './pages/Search';
 import { Settings } from './pages/Settings';
 import { Setup } from './pages/Setup';
+import { AnimeSearch } from './pages/AnimeSearch';
 
 function Page() {
   const { route } = useRoute();
   const p = route.params || {};
   switch (route.page) {
     case 'home': return <Home />;
+    case 'anime': return <AnimeSearch />;
     case 'live': return <LiveTV />;
     case 'movies': return <Movies />;
     case 'series': return <Series />;

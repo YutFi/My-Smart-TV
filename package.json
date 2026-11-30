@@ -1,7 +1,7 @@
 {
     "name": "my-smart-tv",
     "productName": "MY SMART TV",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "description": "Turn your Windows PC into a Smart TV box over HDMI.",
     "author": "MY SMART TV",
     "private": true,
@@ -12,6 +12,8 @@
         "build:main": "node scripts/build-main.mjs",
         "build": "npm run build:renderer && npm run build:main",
         "typecheck": "tsc --noEmit",
+        "test": "node scripts/test.mjs",
+        "test:smoke": "npm run build && node scripts/smoke.mjs",
         "start": "npm run build && electron .",
         "electron": "electron .",
         "dist": "npm run build && electron-builder --win nsis",

@@ -38,7 +38,7 @@ export function toast(msg: string, kind: Toast['kind'] = 'info', ms = 3800) {
 
 // ---------------- router ----------------
 export interface Route { page: string; params?: any; fk?: string }
-export const TABS = ['home', 'live', 'movies', 'series', 'sports', 'apps', 'youtube', 'music', 'media', 'favorites', 'search', 'settings'] as const;
+export const TABS = ['home', 'anime', 'live', 'movies', 'series', 'sports', 'apps', 'youtube', 'music', 'media', 'favorites', 'search', 'settings'] as const;
 export const routeStore = createStore<{ route: Route; stack: Route[] }>({ route: { page: 'home' }, stack: [] });
 export const useRoute = () => useStore(routeStore);
 

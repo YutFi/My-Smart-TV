@@ -2,6 +2,7 @@ node_modules
 dist
 dist-electron
 release
+.test-build
 _tools
 _shots
 _testdata

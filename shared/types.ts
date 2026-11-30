@@ -273,6 +273,13 @@ export const STREAMING_APPS: StreamingApp[] = [
   { id: 'hotstar', name: 'Disney+ Hotstar', url: 'https://www.hotstar.com/', color: '#0f2a8f', color2: '#060f45', text: 'hotstar' },
   { id: 'twitch', name: 'Twitch', url: 'https://www.twitch.tv/', color: '#9146ff', color2: '#47238a', text: 'twitch' },
   { id: 'mytv', name: 'Astro / Sooka', url: 'https://www.sooka.my/', color: '#0066ff', color2: '#00307a', text: 'sooka' },
+  // Official free services, run by the rights holder or distributor. Availability can differ by country.
+  { id: 'muse-asia', name: 'Muse Asia (anime)', url: 'https://www.youtube.com/@MuseAsia', color: '#2563eb', color2: '#172554', text: 'MUSE ASIA' },
+  { id: 'ani-one', name: 'Ani-One Asia (anime)', url: 'https://www.youtube.com/@AniOneAsia', color: '#db2777', color2: '#500724', text: 'Ani-One' },
+  { id: 'tonton', name: 'tonton', url: 'https://watch.tonton.com.my/', color: '#e11d48', color2: '#4c0519', text: 'tonton' },
+  { id: 'rtmklik', name: 'RTMKlik', url: 'https://rtmklik.rtm.gov.my/', color: '#0891b2', color2: '#083344', text: 'RTMKlik' },
+  { id: 'bilibili', name: 'Bilibili TV', url: 'https://www.bilibili.tv/', color: '#00a1d6', color2: '#00384d', text: 'bilibili' },
+  { id: 'plex', name: 'Plex Free TV', url: 'https://watch.plex.tv/', color: '#e5a00d', color2: '#422006', text: 'plex' },
 ];
 
 export const AVATARS = ['😀', '😎', '🦊', '🐼', '🦁', '🐙', '🚀', '🎮', '🎬', '🌈', '👑', '🐯'];

@@ -17,6 +17,7 @@ import { refreshBattery } from './services/battery';
 import * as appsSvc from './services/apps';
 import * as spicetify from './services/spicetify';
 import * as brave from './services/brave';
+import { registerSearchIpc } from './search/ipc';
 
 export const allowedFiles = new Set<string>();
 
@@ -50,6 +51,8 @@ const getMaster = () => get<any>("SELECT value FROM meta WHERE key='master_pin'"
 function mainWin(e: IpcMainInvokeEvent) { return BrowserWindow.fromWebContents(e.sender); }
 
 export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (on: boolean) => void }) {
+  registerSearchIpc(handle);
+
   // ---------- settings ----------
   handle('settings:get', () => publicSettings());
   handle('settings:set', (_e, patch: Partial<Settings>) => {
@@ -80,7 +83,7 @@ export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (
   handle('profiles:delete', (_e, id: number) => {
     if ((get<any>('SELECT COUNT(*) c FROM profiles') as any).c <= 1) throw new Error('At least one profile is required.');
     run('DELETE FROM profiles WHERE id=?', id);
-    run('DELETE FROM lists WHERE profile_id=?', id); run('DELETE FROM history WHERE profile_id=?', id); run('DELETE FROM recent_apps WHERE profile_id=?', id);
+    run('DELETE FROM lists WHERE profile_id=?', id); run('DELETE FROM history WHERE profile_id=?', id); run('DELETE FROM recent_apps WHERE profile_id=?', id); run('DELETE FROM search_history WHERE profile_id=?', id);
   });
   handle('profiles:verifyPin', (_e, id: number, pin: string) => verifyPin(pin, get<any>('SELECT pin_hash FROM profiles WHERE id=?', id)?.pin_hash || ''));
   handle('parental:hasPin', () => !!getMaster());

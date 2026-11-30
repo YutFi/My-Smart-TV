@@ -13,12 +13,13 @@ import { play } from '../lib/sfx';
 import { fmtBytes } from '../lib/format';
 import { Header } from './Titles';
 import { allowWidevine } from '../lib/brave';
+import { ManageSources } from './Sources';
 import type { Profile } from '../../shared/types';
 
 const SECTIONS = [
   { id: 'general', label: 'General', icon: '🎛️' }, { id: 'profiles', label: 'Profiles', icon: '👤' }, { id: 'display', label: 'Display', icon: '🖥️' },
   { id: 'controls', label: 'Remote & Controller', icon: '🎮' }, { id: 'audio', label: 'Audio', icon: '🔊' }, { id: 'live', label: 'Live TV', icon: '📺' }, { id: 'player', label: 'Player', icon: '▶️' },
-  { id: 'network', label: 'Network', icon: '🌐' }, { id: 'spotify', label: 'Spotify', icon: '🎧' }, { id: 'parental', label: 'Parental Control', icon: '🔒' }, { id: 'system', label: 'System', icon: '⚙️' },
+  { id: 'network', label: 'Network', icon: '🌐' }, { id: 'sources', label: 'Streaming sources', icon: '🔎' }, { id: 'spotify', label: 'Spotify', icon: '🎧' }, { id: 'parental', label: 'Parental Control', icon: '🔒' }, { id: 'system', label: 'System', icon: '⚙️' },
 ];
 
 let parentalUnlocked = false;
@@ -42,7 +43,7 @@ export function Settings() {
         </aside>
         <section className="min-w-0 flex-1 pb-[2rem]">
           {section === 'general' && <General />}{section === 'profiles' && <Profiles />}{section === 'display' && <Display />}{section === 'controls' && <Controls />}{section === 'audio' && <AudioSettings />}
-          {section === 'live' && <LiveSettings />}{section === 'player' && <PlayerSettings />}{section === 'network' && <Network />}{section === 'spotify' && <SpotifySettings />}{section === 'parental' && <Parental />}{section === 'system' && <System />}
+          {section === 'live' && <LiveSettings />}{section === 'player' && <PlayerSettings />}{section === 'network' && <Network />}{section === 'sources' && <ManageSources />}{section === 'spotify' && <SpotifySettings />}{section === 'parental' && <Parental />}{section === 'system' && <System />}
         </section>
       </div>
       {needPin && <PinPrompt title="Parental PIN" onClose={() => setNeedPin(false)} onVerify={async (p) => { if (await api.parental.verify(p)) { parentalUnlocked = true; setSection('parental'); return true; } return false; }} />}

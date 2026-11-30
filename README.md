@@ -4,6 +4,21 @@
 
 Turn a Windows 10/11 PC into a Smart TV box. Connect it to your television over HDMI, pick that input, and MY SMART TV opens full screen with Live TV (IPTV + guide), movies & series, sports, YouTube, streaming-app shortcuts, music and your own media — all navigable from a sofa with a keyboard, air mouse, game controller or a phone remote such as **Unified Remote**.
 
+## Anime & universal search
+
+The **Anime** tab searches anime, movies and series from one box (remote, controller, air mouse or keyboard), groups matches by title and shows where to look for each one.
+
+| Shown as | Meaning |
+|---|---|
+| **Title page listed by AniList** / **Listed by TMDB** | That information service lists the title on that website. Regional availability and subscriptions still apply |
+| **Video found by YouTube** | A video found on Muse Asia or Ani-One Asia (needs your optional YouTube API key) |
+| **Search this website** / **Open the website** | The website's own search or home page. Availability is **not** confirmed |
+
+* Anime information, trending, popular and recommendations come from **AniList** (no key; what you type is sent to anilist.co). Movie and TV details need a free **TMDB** key.
+* Settings → **Streaming sources**: switch websites on or off, relabel them, test the connection, add your own https websites (with an optional `{q}` search address) and reset the defaults. Your changes survive updates.
+* Websites open in the streaming browser (Brave first). Search is turned off for Kids profiles.
+* Nothing is scraped, downloaded or unlocked. Only add websites you are allowed to use.
+
 ## Install (end user)
 
 1. Run `MY-SMART-TV-Setup-<version>.exe` (installs per user, adds Desktop + Start-menu shortcuts). If the **Brave** browser is missing, setup also downloads it from Brave and installs it (needs internet; Windows may ask for permission). If that step fails the app still installs, and Settings → Network offers it again.
@@ -20,6 +35,8 @@ Requires Node.js 22+ (portable copy used during development lives in `_tools\`).
 npm install
 npm run start      # build + launch in development
 npm run dist       # build the NSIS installer into release\
+npm test           # tests (Node's test runner inside Electron's Node.js)
+node scripts/smoke.mjs release/win-unpacked   # test the packaged app as a new user (needs internet, uses Brave)
 ```
 
 Layout: `electron/` (main process: SQLite via `node:sqlite`, IPTV/M3U/XMLTV, TMDB, sports, launcher, library scanner), `src/` (React + TypeScript + Tailwind UI, spatial-navigation engine in `src/lib/nav.ts`, player in `src/components/PlayerHost.tsx`), `shared/` (types).
@@ -53,6 +70,7 @@ Layout: `electron/` (main process: SQLite via `node:sqlite`, IPTV/M3U/XMLTV, TMD
 * **Netflix, YouTube, Disney+, Prime Video, etc.** – open in **Brave** (or Edge/Chrome, Settings → Network) in a fullscreen app window with its own persistent profile; you sign in with your own accounts. In Brave, allow **Widevine** when asked, otherwise protected video will not play. DRM, regional limits and subscriptions are never bypassed.
 * **Spotify + Spicetify** (optional, Settings → Spotify) – once installed it stays: Spotify's self-update is blocked (switchable), and if the customisation is ever lost the app puts it back while Spotify is closed.
 * **Sports** – live scores/fixtures via ESPN's public scoreboard feed and BBC Sport RSS (free, unofficial, may change). No free feed exists for badminton/cricket in-app, so those show news + official broadcaster links.
+* **Official free services** – Muse Asia and Ani-One Asia (anime on YouTube), tonton, RTMKlik and Plex Free TV are built-in tiles. They open in the streaming browser (Brave by default); some content is limited by country or needs a sign-in.
 * **VLC** – optional external engine (Settings → Player) for formats Chromium cannot play (AVI, some MKV codecs).
 
 ## Known limits (honest list)
