@@ -1,5 +1,9 @@
 <div align="center">
 
+<img src="docs/assets/banner.png" alt="MY SMART TV: Your PC. Your TV. Your sofa." width="100%" />
+
+<br />
+
 # MY SMART TV
 
 **Turn a Windows 10/11 PC into a Smart TV box, controlled from the sofa.**
