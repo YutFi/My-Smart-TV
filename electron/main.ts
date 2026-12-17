@@ -13,6 +13,7 @@ import { streamHeaders } from './services/stream';
 import { exit as exitGaming, restoreAfterCrash } from './services/gaming';
 import { startBattery } from './services/battery';
 import { startSpicetifyKeeper } from './services/spicetify';
+import { startAutoUpdates } from './services/updater';
 
 const isDev = !app.isPackaged;
 const args = process.argv;
@@ -185,6 +186,7 @@ app.whenReady().then(async () => {
     setTimeout(() => refreshAll(true).catch((e) => log.warn('Auto refresh failed', e)), 20_000);
     setInterval(() => refreshAll(true).catch(() => undefined), 3 * 3600_000);
     startSpicetifyKeeper(); // re-applies Spicetify if a Spotify update removed it
+    startAutoUpdates(); // installed builds: check GitHub releases at start and every few hours
   }
 });
 

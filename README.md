@@ -130,10 +130,19 @@ Requires Node.js 22 or later.
 ```powershell
 npm install
 npm run start      # build and launch in development
-npm run dist       # build the NSIS installer into release\
+npm run dist       # build the NSIS installer into release\ (no upload)
+npm run release    # build and upload the installer, latest.yml and blockmap to a GitHub draft release (needs GH_TOKEN)
 npm test           # tests, run with Node's test runner inside Electron's Node.js
 node scripts/smoke.mjs release/win-unpacked   # test the packaged app as a new user (needs internet, uses Brave)
 ```
+
+### Publishing a release
+
+Installed copies update from the newest **published** GitHub release, so each release needs these steps:
+
+1. Bump `version` in `package.json` and merge the change to `main`. Check out that commit.
+2. Set `GH_TOKEN` to a GitHub token with `repo` access, then run `npm run release`. This uploads `MY-SMART-TV-Setup-<version>.exe`, its `.blockmap` and `latest.yml` to a **draft** release.
+3. On GitHub, open the draft, check the notes, and click **Publish release**. Installed apps find it at their next check, within a few hours or at the next start.
 
 ## Project structure
 
@@ -162,7 +171,7 @@ build/                          # Icon and installer resources
 - Voice search has no built-in speech engine. Use Windows voice typing (**Win + H**) in the search box.
 - Catch-up works only for channels whose playlist advertises `catchup` attributes.
 - UPnP/DLNA browsing is not built in. Use SMB/UNC shares or mapped drives in **My Media**.
-- Auto-update uses `electron-updater` against an update-server URL you provide (Settings → Network). None is preconfigured.
+- Auto-update checks the GitHub releases of this repo at start and every few hours (Settings → Updates, switchable). A new version downloads in the background and installs when you close the app. Versions released before this updater need one manual install of the newest setup file. Updates only find published releases, not drafts. An optional custom update server can be set in Settings → Network.
 - Sports feeds are free and unofficial and may change. There is no free in-app feed for badminton or cricket, so those show news and official broadcaster links.
 - Streaming-app tiles are stylized wordmarks, not official logos.
 - The installer is unsigned.
