@@ -17,7 +17,7 @@ export interface Settings {
   uiScale: number; // 0.8 .. 1.4
   overscan: number; // percent margin 0..10
   // remote & controller
-  moveSpeed: number; // 1..5, how fast the highlight travels while a direction is held
+  moveSpeed: number; // 1..5, how fast the highlight travels while Up or Down is held (Left/Right are always one tile per press)
   stickSensitivity: number; // 1..5, how far a controller stick must be pushed (5 = lightest touch)
   pointerSensitivity: 'high' | 'medium' | 'low' | 'off'; // air mouse / touchpad highlight
   // audio

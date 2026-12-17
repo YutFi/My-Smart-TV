@@ -178,7 +178,7 @@ function Controls() {
   return (
     <div className={col}>
       <SectionTitle>Moving between tiles</SectionTitle>
-      <SliderRow label="Movement speed" desc="How fast the highlight travels while you hold up, down, left or right. A single press always moves one tile." value={s.moveSpeed} min={1} max={5} step={1} fmt={(v) => SPEED_LABELS[v - 1]} onChange={(v) => updateSettings({ moveSpeed: v })} />
+      <SliderRow label="Movement speed" desc="How fast the highlight travels while you hold up or down. Left and right always move one tile (or one step) per press." value={s.moveSpeed} min={1} max={5} step={1} fmt={(v) => SPEED_LABELS[v - 1]} onChange={(v) => updateSettings({ moveSpeed: v })} />
       <SliderRow label="Controller stick sensitivity" desc="Higher moves with a lighter push. Lower it if tiles move by themselves or from a small touch. The D-pad is not affected." value={s.stickSensitivity} min={1} max={5} step={1} fmt={(v) => STICK_LABELS[v - 1]} onChange={(v) => updateSettings({ stickSensitivity: v })} />
       <ChoiceRow label="Air mouse / touchpad sensitivity" desc="How readily the highlight follows the pointer. Lower it if your hand shakes the highlight onto the wrong tile." value={s.pointerSensitivity} onChange={(v) => updateSettings({ pointerSensitivity: v })} options={[{ value: 'high', label: 'High (follows instantly)' }, { value: 'medium', label: 'Medium' }, { value: 'low', label: 'Low (steadiest)' }, { value: 'off', label: 'Off (click to choose)' }]} />
       <SettingRow label="Reset to defaults" right="Reset ›" onSelect={() => { updateSettings({ moveSpeed: 3, stickSensitivity: 3, pointerSensitivity: 'high' }); toast('Movement settings reset', 'ok', 2200); }} />
