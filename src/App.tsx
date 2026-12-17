@@ -95,6 +95,8 @@ export default function App() {
 function AppInner() {
   const { settings, profile, profiles, loaded } = useApp();
   const [picking, setPicking] = useState(false);
+  // An update has finished downloading in the background; it installs when the app closes.
+  useEffect(() => api.on('update:ready', (p: { version: string }) => toast(`Version ${p.version} is ready. It installs when you close the app.`, 'ok', 8000)), []);
   const [gate, setGate] = useState(false);
   const [power, setPower] = useState(false);
   const [needSetup, setNeedSetup] = useState(false);

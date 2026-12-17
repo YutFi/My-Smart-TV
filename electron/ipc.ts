@@ -10,6 +10,7 @@ import * as sports from './services/sports';
 import * as lib from './services/library';
 import * as launcher from './services/launcher';
 import * as sys from './services/system';
+import { checkNow } from './services/updater';
 import { log, logFile } from './services/log';
 import { fetchJson } from './services/bus';
 import { streamHeaders } from './services/stream';
@@ -293,18 +294,6 @@ export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (
   handle('system:restore', (e) => sys.restore(mainWin(e)));
   handle('system:logs', () => log.tail(300));
   handle('system:openLogs', () => shell.openPath(path.dirname(logFile())));
-  handle('system:checkUpdate', async (_e, feed: string) => {
-    if (!app.isPackaged) return { state: 'dev', message: 'Updates are only available in the installed app.' };
-    if (!/^https?:\/\//i.test(feed)) return { state: 'error', message: 'Enter the https:// address of your update server first.' };
-    const { autoUpdater } = require('electron-updater');
-    autoUpdater.autoDownload = true;
-    autoUpdater.setFeedURL({ provider: 'generic', url: feed });
-    try {
-      const r = await autoUpdater.checkForUpdates();
-      const v = r?.updateInfo?.version;
-      if (v && v !== app.getVersion()) { autoUpdater.once('update-downloaded', () => autoUpdater.quitAndInstall()); return { state: 'downloading', message: `Version ${v} found — downloading. The app will restart to install it.` }; }
-      return { state: 'current', message: 'You are on the latest version.' };
-    } catch (e: any) { return { state: 'error', message: e?.message || 'Update check failed.' }; }
-  });
+  handle('system:checkUpdate', (_e, server: string) => checkNow(String(server || '')));
   handle('fs:exists', (_e, p: string) => { try { return fs.existsSync(p); } catch { return false; } });
 }

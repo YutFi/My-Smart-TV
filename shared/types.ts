@@ -46,6 +46,8 @@ export interface Settings {
   screensaverMinutes: number; // 0 = off
   screensaverStyle: 'auto' | 'aurora' | 'stars' | 'bokeh' | 'waves' | 'grid' | 'artwork';
   gamingMode: boolean;
+  autoUpdates: boolean; // check GitHub releases at start and every few hours; install on next quit
+  updateServer: string; // optional https:// feed that replaces GitHub releases (Settings → Network)
   uiSounds: boolean;
   uiSoundVolume: number;
   launchSplash: boolean;
@@ -110,6 +112,8 @@ export const DEFAULT_SETTINGS: Settings = {
   screensaverMinutes: 5,
   screensaverStyle: 'auto',
   gamingMode: true,
+  autoUpdates: true,
+  updateServer: '',
   uiSounds: true,
   uiSoundVolume: 0.6,
   launchSplash: true,

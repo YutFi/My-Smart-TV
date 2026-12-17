@@ -253,7 +253,6 @@ function Network() {
   const [online, setOnline] = useState<boolean | null>(null);
   const check = async () => { setOnline(null); setOnline(await api.system.internet()); };
   useEffect(() => { check(); }, []);
-  const [feed, setFeed] = useState(() => { try { return localStorage.getItem('updateFeed') || ''; } catch { return ''; } });
   return (
     <div className={col}>
       <SectionTitle>Connection</SectionTitle>
@@ -274,7 +273,7 @@ function Network() {
       <ChoiceRow label="Region" desc="Used for trending, availability and radio." value={s.region} onChange={(v) => updateSettings({ region: v })} options={[['MY', 'Malaysia'], ['SG', 'Singapore'], ['ID', 'Indonesia'], ['TH', 'Thailand'], ['PH', 'Philippines'], ['IN', 'India'], ['GB', 'United Kingdom'], ['US', 'United States'], ['AU', 'Australia']].map(([value, label]) => ({ value, label }))} />
       <SectionTitle>Network media servers</SectionTitle>
       <SettingRow label="Network shares & NAS" desc="Add any SMB/UNC share (\\server\share) or mapped drive as a media library folder. UPnP/DLNA browsing and Plex/Jellyfin apps are not built in — open them from Apps." right="My Media ›" onSelect={() => nav.go('media')} />
-      <TextField label="Update server (optional)" value={feed} mode="url" placeholder="https://your-server/updates/" onChange={(v) => { setFeed(v); try { localStorage.setItem('updateFeed', v); } catch { /* ignore */ } }} />
+      <TextField label="Update server (optional)" value={s.updateServer} mode="url" placeholder="Leave empty for GitHub releases" onChange={(v) => updateSettings({ updateServer: v.trim() })} />
     </div>
   );
 }
@@ -317,6 +316,7 @@ function System() {
   const [logs, setLogs] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'quit' | 'restore' | null>(null);
   const [upd, setUpd] = useState('');
+  const s = useApp().settings;
   const i = info.data;
   return (
     <div className={col}>
@@ -329,7 +329,8 @@ function System() {
       {i?.drives?.map((d: any) => <div key={d.letter} className="flex justify-between rounded-lg bg-white/5 px-[1.4rem] py-[0.6rem] text-[1.1rem]"><span>{d.type === 'removable' ? '🔌' : d.type === 'network' ? '🌐' : '💽'} {d.letter} {d.label}</span><span className="text-white/60">{fmtBytes(d.free)} free / {fmtBytes(d.size)}</span></div>)}
       {i && <div className="px-[0.5rem] text-[0.95rem] text-white/40">App data: {i.dataPath} · database {fmtBytes(i.dbBytes)}</div>}
       <SectionTitle>Updates</SectionTitle>
-      <SettingRow label="Check for updates" desc={upd || 'Uses the update server set in Settings → Network.'} right="Check ›" onSelect={async () => { setUpd('Checking…'); const r = await api.system.checkUpdate((() => { try { return localStorage.getItem('updateFeed') || ''; } catch { return ''; } })()); setUpd(r.message); }} />
+      <ToggleRow label="Install updates automatically" desc="Checks for new versions when the app starts and every few hours. A new version downloads in the background and installs the next time you close MY SMART TV." value={s.autoUpdates} onChange={(v) => updateSettings({ autoUpdates: v })} />
+      <SettingRow label="Check for updates" desc={upd || 'Checks GitHub releases, or the update server in Settings → Network if you set one.'} right="Check ›" onSelect={async () => { setUpd('Checking…'); const r = await api.system.checkUpdate(s.updateServer); setUpd(r.message); }} />
       <SectionTitle>Backup</SectionTitle>
       <SettingRow label="Back up settings & data" desc="Saves profiles, favorites, history, playlists and settings to a file." right="Back up ›" onSelect={async () => { const r = await api.system.backup(); if (r.ok) toast(`Backup saved to ${r.path}`, 'ok', 6000); else if (r.error) toast(r.error, 'error'); }} />
       <SettingRow label="Restore from backup" desc="Replaces current data with a backup file, then restarts." right="Restore ›" onSelect={() => setConfirm('restore')} />
