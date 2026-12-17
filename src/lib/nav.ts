@@ -88,7 +88,10 @@ export function dispatchKey(k: TvKey, ch = '', ev: KeyboardEvent | null = null, 
     if (h && h(e)) return true;
   }
   switch (k) {
-    case 'up': case 'down': case 'left': case 'right': move(k); return true;
+    case 'up': case 'down': case 'left': case 'right':
+      // Left and Right move exactly one tile per press: holding them does not keep moving the highlight.
+      if (repeat && (k === 'left' || k === 'right')) return true;
+      move(k); return true;
     case 'select': case 'space': {
       if (cur && cur.hasAttribute('data-f') && !cur.hasAttribute('data-disabled')) { cur.click(); return true; }
       return false;
