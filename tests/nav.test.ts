@@ -7,7 +7,7 @@ const rafs: (() => void)[] = []; const win: Record<string, (e: any) => void> = {
 const define = (k: string, v: unknown) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
 const tiles: any[] = [];
 const root = { contains: (e: unknown) => tiles.includes(e), querySelectorAll: () => tiles };
-for (let y = 0; y < 6; y++) for (let x = 0; x < 20; x++) {
+for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
   const r = { left: x * 100, right: x * 100 + 90, top: y * 100, bottom: y * 100 + 90, width: 90, height: 90 };
   const t: any = { id: `${x},${y}`, getBoundingClientRect: () => r, hasAttribute: (a: string) => a === 'data-f', closest: (s: string) => (s === '[data-f]' ? t : null), focus: () => { (document as any).activeElement = t; }, isConnected: true, dispatchEvent() { /* edge */ } };
   tiles.push(t);
@@ -38,16 +38,29 @@ test('arrow keys move one tile and stop at the edge', () => {
   now += 500; key('ArrowLeft'); now += 500; key('ArrowLeft'); assert.equal(at(), '0,1');
 });
 
-test('movement speed paces held keys and never drops single presses', () => {
+test('movement speed paces held Up and Down and never drops single presses', () => {
   for (const [moveSpeed, expected] of [[1, 2], [2, 4], [3, 6], [4, 8], [5, 16]]) {
     nav.configureNav({ ...base, moveSpeed }); go('0,0'); now += 5000;
-    key('ArrowRight');
-    for (let i = 1; i < 16; i++) { now += 33; key('ArrowRight', true); }
-    assert.equal(Number(at().split(',')[0]), expected, `speed ${moveSpeed}`);
+    key('ArrowDown');
+    for (let i = 1; i < 16; i++) { now += 33; key('ArrowDown', true); }
+    assert.equal(Number(at().split(',')[1]), expected, `speed ${moveSpeed}`);
   }
   nav.configureNav({ ...base, moveSpeed: 1 }); go('0,0'); now += 5000;
   for (let i = 0; i < 3; i++) { now += 10; key('ArrowRight'); }
   assert.equal(at(), '3,0');
+});
+
+test('holding Left or Right moves one tile only; each press moves one tile', () => {
+  for (const moveSpeed of [1, 3, 5]) {
+    nav.configureNav({ ...base, moveSpeed }); go('5,5'); now += 5000;
+    key('ArrowRight');
+    for (let i = 1; i < 30; i++) { now += 33; key('ArrowRight', true); }
+    assert.equal(at(), '6,5', `held right, speed ${moveSpeed}`);
+    for (let i = 0; i < 3; i++) { now += 400; key('ArrowLeft'); }
+    assert.equal(at(), '3,5', `three left presses, speed ${moveSpeed}`);
+    now += 400; key('ArrowLeft', true); now += 400; key('ArrowLeft', true);
+    assert.equal(at(), '3,5', `held left does not move, speed ${moveSpeed}`);
+  }
 });
 
 test('controller stick sensitivity and one direction per push', () => {

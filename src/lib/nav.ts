@@ -106,7 +106,9 @@ export function dispatchKey(k: TvKey, ch = '', ev: KeyboardEvent | null = null, 
   }
   switch (k) {
     case 'up': case 'down': case 'left': case 'right': {
-      // single presses always move; only held-down repeats are paced (0.9 allows for timer jitter)
+      // Left and Right move exactly one tile per press: holding them does not keep moving the highlight.
+      if (repeat && (k === 'left' || k === 'right')) return true;
+      // single presses always move; only held-down Up/Down repeats are paced (0.9 allows for timer jitter)
       const now = performance.now();
       if (repeat && now - lastMove < moveGap * 0.9) return true;
       lastMove = now;
