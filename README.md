@@ -30,6 +30,12 @@ Connect the PC to your television over HDMI, pick that input, and MY SMART TV op
 
 <br />
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/assets/screenshot-home.png" alt="MY SMART TV home screen with Live TV, movies and apps tiles" width="100%" />
+</p>
+
 ## Features
 
 | | |
