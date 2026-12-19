@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Focusable } from './ui';
-import { nav, useApp, useRoute, toastStore, TABS } from '../lib/app';
+import { nav, useApp, useRoute, toastStore, TABS, ALWAYS_TABS } from '../lib/app';
 import { useStore } from '../lib/store';
 import { fmtClock } from '../lib/format';
 import { Wallpaper } from './Wallpaper';
@@ -8,7 +8,7 @@ import { BatteryBadge } from './Battery';
 import { useClock } from '../lib/clock';
 
 const TAB_META: Record<string, { label: string; icon: string }> = {
-  home: { label: 'HOME', icon: '🏠' }, anime: { label: 'ANIME', icon: '🌸' }, live: { label: 'LIVE TV', icon: '📺' }, movies: { label: 'MOVIES', icon: '🎬' }, series: { label: 'SERIES', icon: '🎞️' },
+  home: { label: 'HOME', icon: '🏠' }, anime: { label: 'ANIME', icon: '🌸' }, live: { label: 'LIVE TV', icon: '📺' },
   sports: { label: 'SPORTS', icon: '⚽' }, apps: { label: 'APPS', icon: '🧩' }, youtube: { label: 'YOUTUBE', icon: '▶️' }, music: { label: 'MUSIC', icon: '🎵' },
   media: { label: 'MY MEDIA', icon: '💾' }, favorites: { label: 'FAVORITES', icon: '⭐' }, search: { label: 'SEARCH', icon: '🔍' }, settings: { label: 'SETTINGS', icon: '⚙️' },
 };
@@ -19,9 +19,9 @@ const COMPACT = new Set(['sports', 'youtube', 'music', 'media']);
 export { useClock };
 
 const I18N: Record<string, Record<string, string>> = {
-  ms: { anime: 'ANIME', home: 'UTAMA', live: 'TV LANGSUNG', movies: 'FILEM', series: 'SIRI', sports: 'SUKAN', apps: 'APLIKASI', youtube: 'YOUTUBE', music: 'MUZIK', media: 'MEDIA SAYA', favorites: 'KEGEMARAN', search: 'CARI', settings: 'TETAPAN' },
-  zh: { anime: '动漫', home: '主页', live: '直播电视', movies: '电影', series: '剧集', sports: '体育', apps: '应用', youtube: 'YOUTUBE', music: '音乐', media: '我的媒体', favorites: '收藏', search: '搜索', settings: '设置' },
-  ta: { anime: 'அனிமே', home: 'முகப்பு', live: 'நேரலை', movies: 'திரைப்படம்', series: 'தொடர்', sports: 'விளையாட்டு', apps: 'செயலிகள்', youtube: 'YOUTUBE', music: 'இசை', media: 'என் மீடியா', favorites: 'விருப்பம்', search: 'தேடு', settings: 'அமைப்புகள்' },
+  ms: { anime: 'ANIME', home: 'UTAMA', live: 'TV LANGSUNG', sports: 'SUKAN', apps: 'APLIKASI', youtube: 'YOUTUBE', music: 'MUZIK', media: 'MEDIA SAYA', favorites: 'KEGEMARAN', search: 'CARI', settings: 'TETAPAN' },
+  zh: { anime: '动漫', home: '主页', live: '直播电视', sports: '体育', apps: '应用', youtube: 'YOUTUBE', music: '音乐', media: '我的媒体', favorites: '收藏', search: '搜索', settings: '设置' },
+  ta: { anime: 'அனிமே', home: 'முகப்பு', live: 'நேரலை', sports: 'விளையாட்டு', apps: 'செயலிகள்', youtube: 'YOUTUBE', music: 'இசை', media: 'என் மீடியா', favorites: 'விருப்பம்', search: 'தேடு', settings: 'அமைப்புகள்' },
 };
 const KIDS_HIDDEN = new Set(['anime', 'sports', 'apps', 'youtube', 'settings']);
 
@@ -31,6 +31,9 @@ export function TopNav({ onProfile, onPower }: { onProfile: () => void; onPower:
   const now = useClock();
   const active = route.page;
   const label = (t: string) => I18N[settings.language]?.[t] || TAB_META[t].label;
+  const tabs = TABS.filter((t) => !(profile?.kids && KIDS_HIDDEN.has(t)) && (ALWAYS_TABS.includes(t) || t === active || !settings.hiddenTabs?.includes(t)));
+  const idx = tabs.indexOf(active as (typeof TABS)[number]);
+  const next = idx >= 0 ? tabs[idx + 1] : undefined;
   return (
     <header className="relative z-30 flex items-center gap-[0.8rem] px-[3.5rem] pb-[0.5rem] pt-[1.6rem]">
       <div className="mr-[0.4rem] flex shrink-0 items-center gap-[0.7rem]">
@@ -39,7 +42,7 @@ export function TopNav({ onProfile, onPower }: { onProfile: () => void; onPower:
       </div>
       <Focusable fk="tab:back" onSelect={() => nav.back()} title="Back" className={`f-btn flex shrink-0 items-center px-[0.9rem] py-[0.5rem] text-[1.05rem] font-bold ${active === 'home' && !stack.length ? 'opacity-50' : ''}`}>◀</Focusable>
       <nav data-hscroll="" className="flex min-w-0 flex-1 items-center gap-[0.15rem] overflow-x-auto py-[0.2rem] [scrollbar-width:none]">
-        {TABS.filter((t) => !(profile?.kids && KIDS_HIDDEN.has(t))).map((t) => {
+        {tabs.map((t) => {
           const m = TAB_META[t];
           return (
             <Focusable key={t} fk={`tab:${t}`} onSelect={() => nav.go(t)} title={label(t)} className={`f-tab flex shrink-0 items-center gap-[0.45rem] whitespace-nowrap px-[0.55rem] py-[0.5rem] text-[0.92rem] font-bold tracking-wide ${active === t ? 'active' : ''}`}>
@@ -48,6 +51,7 @@ export function TopNav({ onProfile, onPower }: { onProfile: () => void; onPower:
           );
         })}
       </nav>
+      <Focusable fk="tab:next" onSelect={() => { if (next) nav.go(next); }} title="Next section" className={`f-btn flex shrink-0 items-center px-[0.9rem] py-[0.5rem] text-[1.05rem] font-bold ${next ? '' : 'opacity-50'}`}>▶</Focusable>
       <div className="flex shrink-0 items-center gap-[0.7rem] text-[1.1rem]">
         <span title={online ? 'Online' : 'Offline'} className={`flex items-center gap-[0.3rem] text-[1rem] ${online ? 'text-emerald-400' : 'text-amber-400'}`}>{online ? '●' : '⚠ Offline'}</span>
         <BatteryBadge />

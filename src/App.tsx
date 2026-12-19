@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
 import { initMusic } from './lib/music';
+import { UpdatePrompt } from './components/UpdatePrompt';
 import { appStore, loadLists, nav, reloadProfiles, routeStore, toast, TABS, updateSettings, useApp, useRoute, playMedia, channelRequest, isKids } from './lib/app';
 import { configureNav, initNav, setDefaultBack, setDefaultHome, useKeys } from './lib/nav';
 import { Background, TopNav, Toasts } from './components/Shell';
@@ -21,7 +22,7 @@ import { Button, Modal } from './components/ui';
 import { setSleepTimer } from './lib/sleep';
 import { Home } from './pages/Home';
 import { LiveTV, allowedChannel } from './pages/LiveTV';
-import { Movies, Series, TitleDetail, ShowDetail } from './pages/Titles';
+import { TitleDetail, ShowDetail } from './pages/Titles';
 import { Sports } from './pages/Sports';
 import { Apps } from './pages/Apps';
 import { YouTube } from './pages/YouTube';
@@ -40,8 +41,6 @@ function Page() {
     case 'home': return <Home />;
     case 'anime': return <AnimeSearch />;
     case 'live': return <LiveTV />;
-    case 'movies': return <Movies />;
-    case 'series': return <Series />;
     case 'sports': return <Sports />;
     case 'apps': return <Apps />;
     case 'youtube': return <YouTube />;
@@ -96,8 +95,6 @@ export default function App() {
 function AppInner() {
   const { settings, profile, profiles, loaded } = useApp();
   const [picking, setPicking] = useState(false);
-  // An update has finished downloading in the background; it installs when the app closes.
-  useEffect(() => api.on('update:ready', (p: { version: string }) => toast(`Version ${p.version} is ready. It installs when you close the app.`, 'ok', 8000)), []);
   const [gate, setGate] = useState(false);
   const [power, setPower] = useState(false);
   const [needSetup, setNeedSetup] = useState(false);
@@ -197,6 +194,7 @@ function AppInner() {
       <Splash />
       <PlayerHost />
       <Screensaver />
+      <UpdatePrompt />
       <Toasts />
       <div className="hidden" aria-hidden>{profiles.length}</div>
     </div>

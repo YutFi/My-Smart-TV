@@ -85,7 +85,6 @@ export function Search() {
               {res.saved.length > 0 && <Row title="In Your Lists">{res.saved.map((it) => <ListItemCard key={it.kind + it.ref} it={it} fk={`ss:${it.kind}${it.ref}`} />)}</Row>}
               <Row title="Search elsewhere">
                 <Card fk="se:yt" shape="wide" title={`YouTube: “${q}”`} sub="Opens results" icon="▶️" onSelect={() => launchSite(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, 'YouTube')} />
-                {!res.titles.length && <Card fk="se:tmdb" shape="wide" title="Add TMDB key for movie search" sub="Settings → Network" icon="🔑" onSelect={() => nav.go('settings', { section: 'network' })} />}
               </Row>
             </div>
           )}
