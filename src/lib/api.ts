@@ -104,6 +104,10 @@ export const api = {
     news: (topic: string): Promise<NewsItem[]> => inv('sports:news', topic),
   },
   youtube: { search: (q: string): Promise<YtVideo[]> => inv('youtube:search', q), trending: (): Promise<YtVideo[]> => inv('youtube:trending') },
+  music: {
+    archive: (q: string): Promise<{ id: string; title: string; artist: string }[]> => inv('music:archive', q),
+    archiveTracks: (id: string): Promise<{ title: string; url: string }[]> => inv('music:archiveTracks', id),
+  },
   radio: { search: (o: { country?: string; q?: string; tag?: string }): Promise<Station[]> => inv('radio:search', o) },
   launch: {
     url: (url: string, o: { tv?: boolean; label?: string } = {}): Promise<{ ok: boolean; error?: string }> => inv('launch:url', url, o),

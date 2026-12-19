@@ -201,6 +201,7 @@ function AudioSettings() {
   return (
     <div className={col}>
       <SectionTitle>Output</SectionTitle>
+      <ToggleRow label="Continue music when the app starts" desc="The Home mini-player picks up the last song where you stopped." value={s.resumeMusic} onChange={(v) => updateSettings({ resumeMusic: v })} />
       <ChoiceRow label="Audio output device" desc="Choose your HDMI/TV audio, a soundbar or headphones." value={s.audioDeviceId} onChange={(v) => updateSettings({ audioDeviceId: v })} options={devices} />
       <SliderRow label="Volume" value={s.volume} min={0} max={1} step={0.05} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => updateSettings({ volume: v })} />
       <SettingRow label="Play test tone" desc="Confirms sound reaches the selected device." right="▶" onSelect={test} />

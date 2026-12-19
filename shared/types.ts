@@ -35,6 +35,7 @@ export interface Settings {
   subtitleLang: string;
   audioLang: string;
   autoplayNext: boolean;
+  resumeMusic: boolean; // the Home mini-player continues the last song when the app starts
   // network / apis
   tmdbKey: string; // stored encrypted at rest, returned masked to the renderer
   youtubeKey: string;
@@ -103,6 +104,7 @@ export const DEFAULT_SETTINGS: Settings = {
   subtitleLang: 'en',
   audioLang: 'en',
   autoplayNext: true,
+  resumeMusic: true,
   tmdbKey: '',
   youtubeKey: '',
   browser: 'auto',
