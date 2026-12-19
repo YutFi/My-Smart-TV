@@ -113,6 +113,7 @@ export const api = {
     exe: (p: string, label: string): Promise<{ ok: boolean; error?: string }> => inv('launch:exe', p, label),
     nativeApps: (): Promise<Record<string, { path: string; icon: string }>> => inv('apps:native'),
     icon: (p: string): Promise<string> => inv('apps:icon', p),
+    siteIcon: (url: string): Promise<string> => inv('site:icon', url),
     pickProgram: (): Promise<string | null> => inv('dialog:program'),
     shellApp: (id: string): Promise<{ ok: boolean; error?: string }> => inv('launch:shellapp', id),
     store: (q?: string) => inv('launch:store', q),

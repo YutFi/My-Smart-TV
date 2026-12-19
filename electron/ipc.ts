@@ -19,6 +19,7 @@ import * as appsSvc from './services/apps';
 import * as spicetify from './services/spicetify';
 import * as brave from './services/brave';
 import { registerSearchIpc } from './search/ipc';
+import { siteIcon } from './services/siteIcon';
 
 export const allowedFiles = new Set<string>();
 
@@ -256,6 +257,7 @@ export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (
     }
     return out;
   });
+  handle('site:icon', (_e, url: string) => siteIcon(String(url || '')));
   handle('apps:icon', async (_e, p: string) => { try { return (await app.getFileIcon(String(p), { size: 'large' })).toDataURL(); } catch { return ''; } });
   handle('spicetify:status', () => spicetify.status());
   handle('spicetify:install', (_e, scheme: string) => spicetify.install(String(scheme)));

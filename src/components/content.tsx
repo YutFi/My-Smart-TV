@@ -96,13 +96,43 @@ export function ListItemCard({ it, fk, shape, progress }: { it: ListItem | Histo
   return <Card fk={fk} shape={sh} title={it.title} sub={it.sub} image={it.image} progress={progress} live={it.kind === 'channel'} onSelect={() => openListItem(it)} fit={it.kind === 'channel' ? 'contain' : 'cover'} />;
 }
 
+
+// The real logo of a website, fetched once (and cached on disk by the app) from the site itself. '' while loading or when it has none.
+const siteIcons = new Map<string, string>();
+const siteIconWaits = new Map<string, Promise<string>>();
+export function useSiteIcon(url: string): string {
+  const [icon, setIcon] = useState(() => siteIcons.get(url) || '');
+  useEffect(() => {
+    let live = true;
+    if (!url) { setIcon(''); return; }
+    const known = siteIcons.get(url);
+    if (known !== undefined) { setIcon(known); return; }
+    let wait = siteIconWaits.get(url);
+    if (!wait) { wait = api.launch.siteIcon(url).catch(() => ''); siteIconWaits.set(url, wait); }
+    wait.then((d) => { siteIcons.set(url, d); if (live) setIcon(d); });
+    return () => { live = false; };
+  }, [url]);
+  return icon;
+}
+
+// The icon as a tile logo; small favicons are drawn smaller so they stay sharp.
+function TileLogo({ src, onMissing }: { src: string; onMissing?: () => void }) {
+  const [size, setSize] = useState(5);
+  return <img src={src} alt="" draggable={false} onError={onMissing} onLoad={(e) => setSize((e.currentTarget.naturalWidth || 64) < 64 ? 3 : 5)} className="rounded-[0.8rem] object-contain drop-shadow-lg" style={{ width: `${size}rem`, height: `${size}rem` }} />;
+}
+
 export function AppTile({ app, fk, autoFocus }: { app: (typeof STREAMING_APPS)[number]; fk: string; autoFocus?: boolean }) {
   const native = useNativeApps()[app.id];
+  // a YouTube channel page would only show YouTube's logo, so those tiles keep their text
+  const own = (() => { try { const u = new URL(app.url); return !(/(^|\.)youtube\.com$/.test(u.hostname) && u.pathname !== '/'); } catch { return false; } })();
+  const web = useSiteIcon(native?.icon || !own ? '' : app.url);
+  const [webBad, setWebBad] = useState(false);
+  const logo = native?.icon ? '' : webBad ? '' : web;
   return (
     <div className="shrink-0 px-[0.55rem] py-[0.9rem]" style={{ width: '15.1rem' }}>
       <Focusable fk={fk} tile autoFocus={autoFocus} onSelect={() => launchApp(app.id)} onKey={(e) => { if (e.k === 'menu') { openTileMenu({ title: app.name, kind: 'builtin', id: app.id, open: () => launchApp(app.id) }); return true; } }} className="f-card relative flex items-center justify-center gap-[0.6rem] overflow-hidden rounded-[1rem]" style={{ width: '14rem', height: '8.4rem', background: `linear-gradient(135deg, ${app.color}, ${app.color2})` }}>
         {native?.icon && <img src={native.icon} alt="" className="h-[3.2rem] w-[3.2rem] drop-shadow-lg" draggable={false} />}
-        <span className="px-[0.4rem] text-center text-[1.75rem] font-black leading-none tracking-tight text-white drop-shadow-lg">{app.text}</span>
+        {logo ? <TileLogo src={logo} onMissing={() => setWebBad(true)} /> : <span className="px-[0.4rem] text-center text-[1.75rem] font-black leading-none tracking-tight text-white drop-shadow-lg">{app.text}</span>}
         {native && <span className="absolute left-[0.6rem] top-[0.5rem] rounded bg-black/45 px-[0.4rem] py-[0.05rem] text-[0.7rem] font-bold text-white/90">🖥 DESKTOP APP</span>}
         <span className="absolute bottom-[0.45rem] right-[0.7rem] text-[0.75rem] font-semibold text-white/70">{app.name}</span>
         <TileGo className="right-[0.6rem] top-[0.5rem]" />
@@ -117,12 +147,16 @@ export function SiteTile({ it, fk, onKey }: { it: ListItem; fk: string; onKey?: 
   const isExe = it.kind === 'exe' || it.kind === 'uwp';
   let host = ''; try { host = isExe ? 'Windows app' : new URL(it.ref).host.replace(/^www\./, ''); } catch { /* ignore */ }
   const [icon, setIcon] = useState('');
+  const web = useSiteIcon(it.kind === 'site' ? it.ref : '');
+  const [webBad, setWebBad] = useState(false);
+  const logo = it.kind === 'site' && !webBad ? web : '';
   useEffect(() => { if (it.kind === 'exe') api.launch.icon(it.ref).then(setIcon).catch(() => undefined); }, [it.kind, it.ref]);
   return (
     <div className="shrink-0 px-[0.55rem] py-[0.9rem]" style={{ width: '15.1rem' }}>
       <Focusable fk={fk} tile onSelect={() => openListItem(it)} onKey={(e) => { if (e.k === 'menu') { openTileMenu({ title: it.title, kind: it.kind as 'site' | 'exe' | 'uwp', id: it.ref, item: it, open: () => openListItem(it) }); return true; } return onKey?.(e); }} className="f-card relative flex items-center justify-center overflow-hidden rounded-[1rem]" style={{ width: '14rem', height: '8.4rem', background: `linear-gradient(135deg, hsl(${h} 65% 42%), hsl(${(h + 40) % 360} 70% 18%))` }}>
         {icon && <img src={icon} alt="" className="mr-[0.4rem] h-[3rem] w-[3rem] drop-shadow-lg" draggable={false} />}
-        <span className="clamp-2 px-[0.6rem] text-center text-[1.5rem] font-black leading-tight tracking-tight text-white drop-shadow-lg">{it.title}</span>
+        {logo ? <div className="flex flex-col items-center gap-[0.35rem] px-[0.6rem]"><TileLogo src={logo} onMissing={() => setWebBad(true)} /><span className="clamp-1 max-w-full text-[1rem] font-bold text-white drop-shadow-lg">{it.title}</span></div>
+          : <span className="clamp-2 px-[0.6rem] text-center text-[1.5rem] font-black leading-tight tracking-tight text-white drop-shadow-lg">{it.title}</span>}
         <span className="absolute bottom-[0.45rem] left-[0.7rem] text-[0.75rem] font-semibold text-white/70">{it.kind === 'uwp' ? '🧩' : isExe ? '🖥' : '🌐'} {host}</span>
         <TileGo className="right-[0.6rem] top-[0.5rem]" />
       </Focusable>
