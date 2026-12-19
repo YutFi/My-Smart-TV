@@ -5,6 +5,7 @@ export interface Settings {
   language: string;
   theme: 'cinematic' | 'midnight' | 'oled' | 'ocean' | 'sunset' | 'emerald' | 'rose';
   homeRows: string[]; // ordered ids of rows shown on Home
+  hiddenTabs: string[]; // top-bar sections the user turned off (Settings → Customize); Home and Settings cannot be hidden
   startupFullscreen: boolean;
   autoStart: boolean;
   resumeLastRoute: boolean;
@@ -78,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'en',
   theme: 'cinematic',
   homeRows: ['continue', 'live', 'trending', 'series', 'sports', 'apps', 'youtube', 'music', 'media', 'favorites', 'watchlist', 'recent', 'recommended'],
+  hiddenTabs: [],
   startupFullscreen: true,
   autoStart: false,
   resumeLastRoute: true,

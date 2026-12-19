@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { play } from '../lib/sfx';
 import { pushScope, popScope, registerElementKeys, useKeys, type KeyEv } from '../lib/nav';
@@ -50,6 +50,12 @@ export function Art({ src, title, className = '', fit = 'cover', style, quiet }:
 }
 
 // ---------- Cards ----------
+// A visible "open" button drawn on every tile. It is not a separate D-pad stop (the tile itself stays the one focus target),
+// but it gives a pointer, touchpad, air mouse or touch screen an obvious thing to aim at; a click bubbles up to the tile.
+export function TileGo({ className = 'bottom-[0.6rem] right-[0.6rem]' }: { className?: string }) {
+  return <span aria-hidden="true" className={`tile-go absolute z-[2] flex h-[2.4rem] w-[2.4rem] items-center justify-center rounded-full text-[1rem] font-bold leading-none ${className}`}>▶</span>;
+}
+
 export interface CardProps {
   title: string; sub?: string; image?: string; onSelect?: () => void; fk?: string; autoFocus?: boolean;
   shape?: 'poster' | 'wide' | 'logo' | 'square'; progress?: number; badge?: string; live?: boolean; broken?: boolean;
@@ -67,10 +73,11 @@ export function Card({ title, sub, image, onSelect, fk, autoFocus, shape = 'post
           </div>
         ) : <Art src={image} title={title} fit={fit} quiet={!!icon} className="absolute inset-0 h-full w-full" />}
         {icon && <div className="absolute inset-0 flex items-center justify-center text-[3rem]">{icon}</div>}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-[0.8rem] pb-[0.7rem] pt-[2.2rem]">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pb-[0.7rem] pl-[0.8rem] pr-[3.4rem] pt-[2.2rem]">
           <div className="clamp-1 text-[1.05rem] font-semibold text-white">{title}</div>
           {sub && <div className="clamp-1 text-[0.85rem] text-white/65">{sub}</div>}
         </div>
+        <TileGo />
         {badge && <div className="absolute left-[0.6rem] top-[0.6rem] rounded-md bg-black/70 px-[0.5rem] py-[0.15rem] text-[0.75rem] font-bold text-white">{badge}</div>}
         {live && <div className="absolute right-[0.6rem] top-[0.6rem] flex items-center gap-[0.3rem] rounded-md bg-red-600 px-[0.5rem] py-[0.15rem] text-[0.7rem] font-bold text-white"><i className="h-[0.4rem] w-[0.4rem] rounded-full bg-white" />LIVE</div>}
         {broken && <div className="absolute right-[0.6rem] top-[0.6rem] rounded-md bg-amber-500 px-[0.5rem] py-[0.15rem] text-[0.7rem] font-bold text-black">⚠ OFFLINE</div>}
@@ -83,15 +90,43 @@ export function Card({ title, sub, image, onSelect, fk, autoFocus, shape = 'post
 }
 
 // ---------- Row ----------
-export function Row({ title, children, action, id, subtitle }: { title: string; children: ReactNode; action?: ReactNode; id?: string; subtitle?: string }) {
+// `flush` is for a row that sits beside another panel (e.g. the Anime search keyboard): it starts at its own left edge
+// instead of the page margin, so tiles can never slide under the panel.
+export function Row({ title, children, action, id, subtitle, flush }: { title: string; children: ReactNode; action?: ReactNode; id?: string; subtitle?: string; flush?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  const measure = useCallback(() => {
+    const el = ref.current; if (!el) return;
+    const l = el.scrollLeft > 4; const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setEdge((e) => (e.l === l && e.r === r ? e : { l, r }));
+  }, []);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    const mo = new MutationObserver(measure); mo.observe(el, { childList: true });
+    el.addEventListener('scroll', measure, { passive: true });
+    return () => { ro?.disconnect(); mo.disconnect(); el.removeEventListener('scroll', measure); };
+  }, [measure]);
+  // buttons never take keyboard focus (that would break the D-pad, which works from the focused tile)
+  const scroll = (dir: -1 | 1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' });
+  const arrow = (dir: -1 | 1) => (
+    <button type="button" tabIndex={-1} aria-label={dir < 0 ? `Scroll ${title} left` : `Scroll ${title} right`} onMouseDown={(e) => e.preventDefault()} onClick={() => scroll(dir)}
+      className={`row-arrow absolute top-1/2 z-[8] flex h-[3.2rem] w-[3.2rem] -translate-y-1/2 items-center justify-center rounded-full text-[2rem] font-bold leading-none ${dir < 0 ? 'left-[0.6rem]' : 'right-[0.6rem]'}`}>{dir < 0 ? '‹' : '›'}</button>
+  );
   return (
     <section data-row={id || title} className="mb-[0.8rem] page-enter">
-      <div className="mb-[0.1rem] flex items-end gap-[1rem] px-[3.5rem]">
+      <div className={`mb-[0.1rem] flex items-end gap-[1rem] ${flush ? 'px-[0.5rem]' : 'px-[3.5rem]'}`}>
         <h2 className="text-[1.7rem] font-bold tracking-tight text-white text-shadow">{title}</h2>
         {subtitle && <span className="pb-[0.25rem] text-[1rem] text-[color:var(--muted)]">{subtitle}</span>}
         {action}
       </div>
-      <div data-hscroll="" className="hscroll px-[3rem]">{children}</div>
+      <div className="relative">
+        <div ref={ref} data-hscroll="" data-fade-l={edge.l ? '' : undefined} data-fade-r={edge.r ? '' : undefined} className={`hscroll ${flush ? 'pl-[0.5rem] pr-[3rem]' : 'px-[3rem]'}`}>{children}</div>
+        {edge.l && arrow(-1)}
+        {edge.r && arrow(1)}
+      </div>
     </section>
   );
 }
@@ -125,10 +160,14 @@ export function Modal({ title, children, onClose, width = 52, footer }: { title?
   useKeys((e) => { if (e.k === 'back' || e.k === 'backspace') { onClose(); return true; } }, true);
   return createPortal(
     <div ref={ref} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm fade-in">
-      <div className="glass page-enter max-h-[88vh] overflow-y-auto rounded-[1.4rem] p-[2.2rem]" style={{ width: `${width}rem`, maxWidth: '94vw' }}>
-        {title && <h2 className="mb-[1.2rem] text-[2rem] font-bold">{title}</h2>}
-        {children}
-        {footer && <div className="mt-[1.6rem] flex justify-end gap-[1rem]">{footer}</div>}
+      <div className="page-enter relative" style={{ width: `${width}rem`, maxWidth: '94vw' }}>
+        <div className="glass max-h-[88vh] overflow-y-auto rounded-[1.4rem] p-[2.2rem]">
+          {title && <h2 className="mb-[1.2rem] pr-[4rem] text-[2rem] font-bold">{title}</h2>}
+          {children}
+          {footer && <div className="mt-[1.6rem] flex justify-end gap-[1rem]">{footer}</div>}
+        </div>
+        {/* last in the DOM so a popup still opens on its own first control; reachable by pointer, touch and D-pad */}
+        <Focusable fk="modal:close" title="Close" onSelect={onClose} className="f-btn absolute right-[1.2rem] top-[1.2rem] z-10 flex h-[3.2rem] w-[3.2rem] items-center justify-center !px-0 text-[1.6rem] font-bold leading-none">✕</Focusable>
       </div>
     </div>,
     document.body,

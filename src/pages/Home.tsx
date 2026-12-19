@@ -27,7 +27,6 @@ export function Home() {
     (trending || []).slice(0, 5).forEach((t) => out.push({ id: `t${t.id}`, title: t.title, overview: t.overview, backdrop: t.backdrop, tag: 'Trending this week', meta: `${t.year}${t.rating ? ` · ★ ${t.rating}` : ''}`, actions: [{ label: 'Details', icon: 'ℹ', primary: true, onSelect: () => openTitle(t) }, { label: 'Find where to watch', onSelect: () => openTitle(t) }] }));
     if (out.length === 0) {
       out.push({ id: 'w1', title: 'Welcome to MY SMART TV', tag: 'Get started', overview: 'Your PC is now a Smart TV box. Add an IPTV playlist for live channels, point the media library at your movies, or open your streaming apps.', actions: [{ label: 'Add live TV', icon: '📺', primary: true, onSelect: () => nav.go('live') }, { label: 'Streaming apps', icon: '🧩', onSelect: () => nav.go('apps') }] });
-      out.push({ id: 'w2', title: 'Movie & series discovery', tag: 'Tip', overview: 'Add a free TMDB key in Settings → Network to unlock posters, trending lists, cast, trailers and “where to watch”.', actions: [{ label: 'Open settings', icon: '⚙️', primary: true, onSelect: () => nav.go('settings') }] });
     }
     return out;
   }, [cont.data, trending]);
@@ -94,12 +93,9 @@ function TrendingRow({ data }: { data: Title[] | null }) {
   const st = useAsync(() => api.tmdb.status(), []);
   const local = useAsync(() => api.library.media({ kind: 'movie', limit: 30 }), []);
   if (st.data && !st.data.hasKey) {
-    return (
-      <Row title="Trending Movies">
-        {local.data?.slice(0, 15).map((m) => <Card key={m.id} fk={`mov:${m.id}`} title={m.title} sub={m.year ? String(m.year) : 'Local'} image={m.poster} onSelect={async () => playMedia(await localRequest(m))} />)}
-        <SetupCard fk="mov:setup" icon="🎞️" title="Unlock trending & recommendations" text="Add your free TMDB API key to see posters, ratings, trailers and where to watch." action="Open Settings" onSelect={() => nav.go('settings')} />
-      </Row>
-    );
+    // no TMDB key: nothing is required, so show the movies from this PC when there are any
+    if (!local.data?.length) return null;
+    return <Row title="Movies on this PC">{local.data.slice(0, 15).map((m) => <Card key={m.id} fk={`mov:${m.id}`} title={m.title} sub={m.year ? String(m.year) : 'Local'} image={m.poster} onSelect={async () => playMedia(await localRequest(m))} />)}</Row>;
   }
   if (!data?.length) return null;
   return <Row title="Trending Movies">{data.map((t) => <TitleCard key={t.id} t={t} fk={`trend:${t.id}`} />)}</Row>;

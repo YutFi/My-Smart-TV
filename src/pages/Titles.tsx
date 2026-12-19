@@ -8,65 +8,6 @@ import type { MediaItem } from '../../shared/types';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-function useTmdbRows(kind: 'movie' | 'tv', rows: { id: string; title: string; which: string }[]) {
-  const { profile } = useApp();
-  const maxRating = profile?.kids ? 'PG' : profile?.maxRating !== 'all' ? profile?.maxRating : undefined;
-  return useAsync(async () => {
-    if (!(await api.tmdb.status()).hasKey) return null;
-    const res = await Promise.all(rows.map((r) => api.tmdb.list(kind, r.which, { maxRating }).catch(() => [] as Title[])));
-    return rows.map((r, i) => ({ ...r, items: res[i] }));
-  }, [kind, profile?.id]);
-}
-
-export function NoKeyCard() {
-  return <Row title="Discover"><SetupCard fk="nokey" icon="🔑" title="Add your free TMDB API key" text="Unlocks posters, trending, ratings, cast, trailers and where-to-watch. Get a key at themoviedb.org → Settings → API." action="Open Settings → Network" onSelect={() => nav.go('settings', { section: 'network' })} /></Row>;
-}
-
-export function Movies() {
-  const { version } = useLists();
-  const rows = useTmdbRows('movie', [
-    { id: 'trending', title: 'Trending This Week', which: 'trending' }, { id: 'popular', title: 'Popular Movies', which: 'popular' },
-    { id: 'now', title: 'In Theaters', which: 'now_playing' }, { id: 'top', title: 'Top Rated', which: 'top_rated' }, { id: 'up', title: 'Coming Soon', which: 'upcoming' },
-  ]);
-  const local = useAsync(() => api.library.media({ kind: 'movie', limit: 200 }), []);
-  const cont = useAsync(() => api.history.list(pid(), { kinds: ['media'], unfinished: true, limit: 12 }), []);
-  const wl = useAsync(() => api.lists.get(pid(), 'watchlist'), [version]);
-  const wlMovies = wl.data?.filter((i) => i.kind === 'movie' || (i.kind === 'media' && i.data?.kind === 'movie'));
-  return (
-    <PageScroll>
-      <Header title="Movies" subtitle="Trending, popular and your own collection" />
-      {rows.loading && <Loading />}
-      {rows.data === null && !rows.loading && <NoKeyCard />}
-      {!!cont.data?.length && <Row title="Continue Watching">{cont.data.map((h) => <ListItemCard key={h.ref} it={h} fk={`mcont:${h.ref}`} shape="wide" progress={h.duration ? h.position / h.duration : 0} />)}</Row>}
-      {!!wlMovies?.length && <Row title="My Watchlist">{wlMovies.map((it) => <ListItemCard key={it.ref} it={it} fk={`mwl:${it.ref}`} />)}</Row>}
-      {rows.data?.map((r, i) => r.items.length > 0 && <Row key={r.id} title={r.title}>{r.items.map((t) => <TitleCard key={t.id} t={t} fk={`m:${r.id}:${t.id}`} shape={i === 0 ? 'wide' : 'poster'} />)}</Row>)}
-      {!!local.data?.length && <Row title="Your Movie Library" subtitle={`${local.data.length} movies on this PC`}>{local.data.map((m) => <Card key={m.id} fk={`lm:${m.id}`} title={m.title} sub={m.year ? String(m.year) : ''} image={m.poster} onSelect={async () => playMedia(await localRequest(m))} />)}</Row>}
-      {local.data && !local.data.length && rows.data && <Row title="Your Movie Library"><SetupCard fk="lm:setup" icon="💾" title="Add your movie folders" text="MP4, MKV, AVI and more — from this PC, a USB drive or a network share." action="Open My Media" onSelect={() => nav.go('media')} /></Row>}
-    </PageScroll>
-  );
-}
-
-export function Series() {
-  const rows = useTmdbRows('tv', [
-    { id: 'trending', title: 'Trending This Week', which: 'trending' }, { id: 'popular', title: 'Popular Series', which: 'popular' },
-    { id: 'air', title: 'Airing Today', which: 'airing_today' }, { id: 'top', title: 'Top Rated', which: 'top_rated' },
-  ]);
-  const shows = useAsync(() => api.library.shows(), []);
-  const cont = useAsync(() => api.history.list(pid(), { kinds: ['media'], unfinished: true, limit: 24 }), []);
-  const eps = cont.data?.filter((h) => h.data?.kind === 'episode');
-  return (
-    <PageScroll>
-      <Header title="TV Series" subtitle="Seasons, episodes and your viewing progress" />
-      {rows.loading && <Loading />}
-      {rows.data === null && !rows.loading && <NoKeyCard />}
-      {!!eps?.length && <Row title="Continue Watching">{eps.map((h) => <ListItemCard key={h.ref} it={h} fk={`scont:${h.ref}`} shape="wide" progress={h.duration ? h.position / h.duration : 0} />)}</Row>}
-      {!!shows.data?.length && <Row title="Your Series Library">{shows.data.map((s) => <Card key={s.name} fk={`ls:${s.name}`} title={s.name} sub={`${s.seasons} season${s.seasons > 1 ? 's' : ''} · ${s.episodes} eps`} image={s.poster} onSelect={() => nav.push('show', { name: s.name, tmdbId: s.tmdbId > 0 ? s.tmdbId : 0 })} />)}</Row>}
-      {rows.data?.map((r, i) => r.items.length > 0 && <Row key={r.id} title={r.title}>{r.items.map((t) => <TitleCard key={t.id} t={t} fk={`s:${r.id}:${t.id}`} shape={i === 0 ? 'wide' : 'poster'} />)}</Row>)}
-      {shows.data && !shows.data.length && rows.data && <Row title="Your Series Library"><SetupCard fk="ls:setup" icon="💾" title="Add your series folders" text="Name files like Show.Name.S01E02.mkv and MY SMART TV groups them into seasons automatically." action="Open My Media" onSelect={() => nav.go('media')} /></Row>}
-    </PageScroll>
-  );
-}
-
 export function Header({ title, subtitle }: { title: string; subtitle?: string }) {
   return <div className="px-[3.5rem] pb-[0.6rem] pt-[0.6rem]"><h1 className="text-[2.8rem] font-black tracking-tight">{title}</h1>{subtitle && <div className="text-[1.15rem] text-[color:var(--muted)]">{subtitle}</div>}</div>;
 }

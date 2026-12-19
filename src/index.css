@@ -88,6 +88,13 @@ html.no-fx .f-card::after { display: none; }
 .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hscroll { display: flex; overflow-x: auto; overflow-y: visible; scroll-behavior: smooth; scroll-snap-type: none; }
+.hscroll[data-fade-l] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.4rem); mask-image: linear-gradient(to right, transparent 0, #000 2.4rem); }
+.hscroll[data-fade-r] { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 2.4rem); mask-image: linear-gradient(to left, transparent 0, #000 2.4rem); }
+.hscroll[data-fade-l][data-fade-r] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.4rem, #000 calc(100% - 2.4rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 2.4rem, #000 calc(100% - 2.4rem), transparent 100%); }
+.row-arrow { background: rgba(8, 10, 22, 0.78); border: 0.12rem solid rgba(255, 255, 255, 0.35); color: #fff; backdrop-filter: blur(0.4rem); cursor: pointer; transition: background-color 0.18s, transform 0.18s; }
+.row-arrow:hover { background: #fff; color: var(--bg1); transform: translateY(-50%) scale(1.08); }
+.tile-go { background: rgba(8, 10, 22, 0.72); border: 0.1rem solid rgba(255, 255, 255, 0.45); color: #fff; padding-left: 0.12rem; cursor: pointer; transition: background-color 0.18s, color 0.18s; }
+.f-card:hover .tile-go, .f-card:focus .tile-go { background: #fff; color: var(--bg1); }
 .vscroll { overflow-y: auto; scroll-behavior: smooth; }
 input[type='range'] { accent-color: var(--purple); }
 

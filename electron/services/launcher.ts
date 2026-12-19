@@ -68,7 +68,7 @@ const RETURN_HTML = `<!doctype html><meta charset="utf-8"><body style="margin:0;
 <style>#bar{display:inline-flex;gap:8px;height:44px;opacity:.85;transition:opacity .25s}body:hover #bar{opacity:1}
 #st{display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 16px;border-radius:22px;background:rgba(10,13,31,.84);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap}
 .bt{display:inline-block;position:relative;width:26px;height:12px;border:2px solid #fff;border-radius:3px}.bt:after{content:'';position:absolute;right:-5px;top:2px;width:3px;height:6px;background:#fff;border-radius:0 2px 2px 0}.bt i{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}</style>
-<div id="bar"><a href="mystv://home" style="display:flex;align-items:center;justify-content:center;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.55);letter-spacing:.04em;white-space:nowrap">&#8962;&nbsp; MY SMART TV</a>
+<div id="bar"><a href="mystv://back" title="Back" style="display:flex;align-items:center;justify-content:center;height:44px;box-sizing:border-box;padding:0 16px;border-radius:22px;background:rgba(10,13,31,.84);border:1px solid rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap">&#9664;&nbsp; Back</a><a href="mystv://home" style="display:flex;align-items:center;justify-content:center;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.55);letter-spacing:.04em;white-space:nowrap">&#8962;&nbsp; MY SMART TV</a>
 <div id="st"><span id="bat" style="display:none;align-items:center;gap:7px"></span><span id="clk" style="min-width:62px;text-align:right"></span></div></div>
 <script>
 function f(){document.getElementById('clk').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}f();setInterval(f,1000);
@@ -77,6 +77,11 @@ if(!b||!b.present){el.style.display='none'}else{var c=b.charging||b.percent>50?'
 el.style.display='inline-flex';el.innerHTML='<span class="bt"><i style="width:'+Math.max(2,Math.round(b.percent*0.22))+'px;background:'+c+'"></i></span><span style="color:'+c+'">'+b.percent+'%'+(b.charging?' &#9889;':'')+'</span>'}
 return Math.ceil(document.getElementById('bar').getBoundingClientRect().width)+6};
 </script></body>`;
+
+// "Back" on the pill: Alt+Left is the go-back shortcut of browsers and many Windows apps.
+function sendBackKey() {
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('%{LEFT}')"], { windowsHide: true, timeout: 8000 }, () => undefined);
+}
 
 function showReturnButton() {
   if (returnWin && !returnWin.isDestroyed()) return;
@@ -87,7 +92,11 @@ function showReturnButton() {
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   returnWin.setAlwaysOnTop(true, 'screen-saver');
-  returnWin.webContents.on('will-navigate', (e, url) => { e.preventDefault(); if (url.startsWith('mystv://')) bringTvToFront('button'); });
+  returnWin.webContents.on('will-navigate', (e, url) => {
+    e.preventDefault();
+    if (url === 'mystv://back') sendBackKey(); // the pill never takes focus, so the key goes to the open app or website
+    else if (url.startsWith('mystv://')) bringTvToFront('button');
+  });
   returnWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   returnWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(RETURN_HTML));
   returnWin.webContents.once('did-finish-load', () => void pushStatus(currentBattery()));
