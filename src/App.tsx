@@ -20,7 +20,7 @@ import { Button, Modal } from './components/ui';
 import { setSleepTimer } from './lib/sleep';
 import { Home } from './pages/Home';
 import { LiveTV, allowedChannel } from './pages/LiveTV';
-import { Movies, Series, TitleDetail, ShowDetail } from './pages/Titles';
+import { TitleDetail, ShowDetail } from './pages/Titles';
 import { Sports } from './pages/Sports';
 import { Apps } from './pages/Apps';
 import { YouTube } from './pages/YouTube';
@@ -39,8 +39,6 @@ function Page() {
     case 'home': return <Home />;
     case 'anime': return <AnimeSearch />;
     case 'live': return <LiveTV />;
-    case 'movies': return <Movies />;
-    case 'series': return <Series />;
     case 'sports': return <Sports />;
     case 'apps': return <Apps />;
     case 'youtube': return <YouTube />;

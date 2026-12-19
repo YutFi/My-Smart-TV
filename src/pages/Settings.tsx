@@ -14,10 +14,11 @@ import { fmtBytes } from '../lib/format';
 import { Header } from './Titles';
 import { allowWidevine } from '../lib/brave';
 import { ManageSources } from './Sources';
+import { ALWAYS_TABS, TABS, TAB_ICONS, TAB_NAMES } from '../lib/app';
 import type { Profile } from '../../shared/types';
 
 const SECTIONS = [
-  { id: 'general', label: 'General', icon: '🎛️' }, { id: 'profiles', label: 'Profiles', icon: '👤' }, { id: 'display', label: 'Display', icon: '🖥️' },
+  { id: 'general', label: 'General', icon: '🎛️' }, { id: 'customize', label: 'Customize', icon: '🎨' }, { id: 'profiles', label: 'Profiles', icon: '👤' }, { id: 'display', label: 'Display', icon: '🖥️' },
   { id: 'controls', label: 'Remote & Controller', icon: '🎮' }, { id: 'audio', label: 'Audio', icon: '🔊' }, { id: 'live', label: 'Live TV', icon: '📺' }, { id: 'player', label: 'Player', icon: '▶️' },
   { id: 'network', label: 'Network', icon: '🌐' }, { id: 'sources', label: 'Streaming sources', icon: '🔎' }, { id: 'spotify', label: 'Spotify', icon: '🎧' }, { id: 'parental', label: 'Parental Control', icon: '🔒' }, { id: 'system', label: 'System', icon: '⚙️' },
 ];
@@ -42,7 +43,7 @@ export function Settings() {
           </div>
         </aside>
         <section className="min-w-0 flex-1 pb-[2rem]">
-          {section === 'general' && <General />}{section === 'profiles' && <Profiles />}{section === 'display' && <Display />}{section === 'controls' && <Controls />}{section === 'audio' && <AudioSettings />}
+          {section === 'general' && <General />}{section === 'customize' && <Customize />}{section === 'profiles' && <Profiles />}{section === 'display' && <Display />}{section === 'controls' && <Controls />}{section === 'audio' && <AudioSettings />}
           {section === 'live' && <LiveSettings />}{section === 'player' && <PlayerSettings />}{section === 'network' && <Network />}{section === 'sources' && <ManageSources />}{section === 'spotify' && <SpotifySettings />}{section === 'parental' && <Parental />}{section === 'system' && <System />}
         </section>
       </div>
@@ -55,25 +56,17 @@ const col = 'flex flex-col gap-[0.5rem]';
 
 function General() {
   const s = useApp().settings;
-  const [rows, setRows] = useState(false);
-  const [wpMenu, setWpMenu] = useState(false);
-  const pickWallpaper = async (kind: 'image' | 'video') => { try { const p = await api.wallpaper.pick(kind); if (p) { await updateSettings({ wallpaper: kind, wallpaperFile: p }); toast('Wallpaper set', 'ok', 2500); } } catch (e: any) { toast(e.message || 'Could not use that file', 'error', 5000); } };
   const [sleep, setSleep] = useState(false);
   return (
     <div className={col}>
       <SectionTitle>Appearance</SectionTitle>
-      <ChoiceRow label="Theme" value={s.theme} onChange={(v) => updateSettings({ theme: v })} options={[{ value: 'cinematic', label: 'Cinematic (purple & blue)' }, { value: 'midnight', label: 'Midnight blue' }, { value: 'ocean', label: 'Ocean (teal)' }, { value: 'emerald', label: 'Emerald (green)' }, { value: 'sunset', label: 'Sunset (orange & pink)' }, { value: 'rose', label: 'Rose (red & violet)' }, { value: 'oled', label: 'OLED black' }]} />
       <ChoiceRow label="Language" desc="Applies to movie/series metadata and the navigation bar. Other screens are English." value={s.language} onChange={(v) => updateSettings({ language: v })} options={[{ value: 'en', label: 'English' }, { value: 'ms', label: 'Bahasa Melayu' }, { value: 'zh', label: '中文' }, { value: 'ta', label: 'தமிழ்' }]} />
-      <ChoiceRow label="Live wallpaper" desc="The animated or picture/video backdrop behind every screen. It pauses during video and games." value={s.wallpaper} onChange={(v) => { if ((v === 'image' || v === 'video') && !s.wallpaperFile) { pickWallpaper(v); return; } updateSettings({ wallpaper: v }); }} options={[{ value: 'default', label: 'Default (aurora + floating lights)' }, { value: 'gradient', label: 'Flowing colours' }, { value: 'aurora', label: 'Aurora lights' }, { value: 'stars', label: 'Starfield' }, { value: 'bokeh', label: 'Floating bokeh' }, { value: 'waves', label: 'Moonlit waves' }, { value: 'grid', label: 'Neon horizon' }, { value: 'image', label: 'My picture' }, { value: 'video', label: 'My video (loops)' }]} />
-      <SettingRow label="Choose a picture or video wallpaper" desc="Copies your file into MY SMART TV so it keeps working if the original moves." right={s.wallpaperFile ? 'Change ›' : 'Choose ›'} onSelect={() => setWpMenu(true)} />
-      <SliderRow label="Wallpaper dimming" desc="Darkens the wallpaper so text stays easy to read." value={s.wallpaperDim} min={0} max={0.8} step={0.05} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => updateSettings({ wallpaperDim: v })} />
       <ToggleRow label="Animated backgrounds & effects" desc="Floating light particles, focus glow and shine effects. Turn off on slow PCs. They pause automatically during video and games." value={s.animatedBackground} onChange={(v) => updateSettings({ animatedBackground: v })} />
       <ToggleRow label="Sound effects" desc="Soft sounds when you move, select and go back, plus the startup chime and app launch whoosh." value={s.uiSounds} onChange={(v) => { updateSettings({ uiSounds: v }); if (v) setTimeout(() => play('select'), 80); }} />
       <ChoiceRow label="Sound style" desc="Soft: warm and gentle. Glass: bright bell-like shimmer. Retro: chip-tune beeps." value={s.soundTheme} onChange={(v) => { updateSettings({ soundTheme: v }); setTimeout(() => play('success'), 120); }} options={[{ value: 'soft', label: 'Soft' }, { value: 'glass', label: 'Glass' }, { value: 'retro', label: 'Retro' }]} />
       <SliderRow label="Sound effects volume" value={s.uiSoundVolume} min={0.1} max={1} step={0.1} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => { updateSettings({ uiSoundVolume: v }); setTimeout(() => play('select'), 80); }} />
       <ToggleRow label="Start-up intro" desc="A short animated intro with the MY SMART TV logo and chime each time the app opens." value={s.bootSplash} onChange={(v) => updateSettings({ bootSplash: v })} />
       <ToggleRow label="App launch splash screen" desc="An animated splash in the app's colours (with sound) while Netflix, Nebula, YouTube and other apps open. Press Back to cancel." value={s.launchSplash} onChange={(v) => updateSettings({ launchSplash: v })} />
-      <SettingRow label="Home screen rows" desc="Choose which rows appear on Home and their order." right="Customize ›" onSelect={() => setRows(true)} />
       <SectionTitle>Startup</SectionTitle>
       <ToggleRow label="Start with Windows (TV mode)" desc="Launch MY SMART TV full screen when you sign in to Windows. Works in the installed app." value={s.autoStart} onChange={(v) => updateSettings({ autoStart: v })} />
       <ToggleRow label="Open full screen" value={s.startupFullscreen} onChange={(v) => updateSettings({ startupFullscreen: v })} />
@@ -88,6 +81,36 @@ function General() {
       <ChoiceRow label="Screensaver starts after" desc="Animated ambient scenes appear after inactivity when nothing is playing." value={s.screensaverMinutes} onChange={(v) => updateSettings({ screensaverMinutes: v })} options={[{ value: 0, label: 'Never' }, { value: 1, label: '1 minute' }, { value: 3, label: '3 minutes' }, { value: 5, label: '5 minutes' }, { value: 10, label: '10 minutes' }, { value: 20, label: '20 minutes' }]} />
       <ChoiceRow label="Screensaver style" value={s.screensaverStyle} onChange={(v) => updateSettings({ screensaverStyle: v })} options={[{ value: 'auto', label: 'Auto (rotates all scenes)' }, { value: 'aurora', label: 'Aurora lights' }, { value: 'stars', label: 'Starfield' }, { value: 'bokeh', label: 'Floating lights' }, { value: 'waves', label: 'Moonlit waves' }, { value: 'grid', label: 'Neon horizon' }, { value: 'artwork', label: 'Movie artwork (needs TMDB key)' }]} />
       <SettingRow label="Preview screensaver" desc="Press any key to exit the preview." right="▶ Preview" onSelect={() => previewScreensaver()} />
+      {sleep && (
+        <Modal title="Sleep timer" onClose={() => setSleep(false)} width={40}>
+          <div className="grid grid-cols-3 gap-[0.8rem]">{[0, 15, 30, 45, 60, 90, 120, 180].map((m, i) => <Button key={m} autoFocus={i === 0} onSelect={() => { setSleepTimer(m); setSleep(false); }}>{m ? `${m} min` : 'Off'}</Button>)}</div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Customize() {
+  const s = useApp().settings;
+  const [rows, setRows] = useState(false);
+  const [wpMenu, setWpMenu] = useState(false);
+  const pickWallpaper = async (kind: 'image' | 'video') => { try { const p = await api.wallpaper.pick(kind); if (p) { await updateSettings({ wallpaper: kind, wallpaperFile: p }); toast('Wallpaper set', 'ok', 2500); } } catch (e: any) { toast(e.message || 'Could not use that file', 'error', 5000); } };
+  const hidden = s.hiddenTabs || [];
+  const toggleTab = (t: string, show: boolean) => updateSettings({ hiddenTabs: show ? hidden.filter((x) => x !== t) : [...hidden.filter((x) => x !== t), t] });
+  return (
+    <div className={col}>
+      <SectionTitle>Look</SectionTitle>
+      <ChoiceRow label="Theme" value={s.theme} onChange={(v) => updateSettings({ theme: v })} options={[{ value: 'cinematic', label: 'Cinematic (purple & blue)' }, { value: 'midnight', label: 'Midnight blue' }, { value: 'ocean', label: 'Ocean (teal)' }, { value: 'emerald', label: 'Emerald (green)' }, { value: 'sunset', label: 'Sunset (orange & pink)' }, { value: 'rose', label: 'Rose (red & violet)' }, { value: 'oled', label: 'OLED black' }]} />
+      <SectionTitle>Background</SectionTitle>
+      <ChoiceRow label="Live wallpaper" desc="The animated or picture/video backdrop behind every screen. It pauses during video and games." value={s.wallpaper} onChange={(v) => { if ((v === 'image' || v === 'video') && !s.wallpaperFile) { pickWallpaper(v); return; } updateSettings({ wallpaper: v }); }} options={[{ value: 'default', label: 'Default (aurora + floating lights)' }, { value: 'gradient', label: 'Flowing colours' }, { value: 'aurora', label: 'Aurora lights' }, { value: 'stars', label: 'Starfield' }, { value: 'bokeh', label: 'Floating bokeh' }, { value: 'waves', label: 'Moonlit waves' }, { value: 'grid', label: 'Neon horizon' }, { value: 'image', label: 'My picture' }, { value: 'video', label: 'My video (loops)' }]} />
+      <SettingRow label="Choose a picture or video wallpaper" desc="Copies your file into MY SMART TV so it keeps working if the original moves." right={s.wallpaperFile ? 'Change ›' : 'Choose ›'} onSelect={() => setWpMenu(true)} />
+      <SliderRow label="Wallpaper dimming" desc="Darkens the wallpaper so text stays easy to read." value={s.wallpaperDim} min={0} max={0.8} step={0.05} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => updateSettings({ wallpaperDim: v })} />
+      <SectionTitle>Home screen</SectionTitle>
+      <SettingRow label="Home screen rows" desc="Choose which rows appear on Home and their order." right="Customize ›" onSelect={() => setRows(true)} />
+      <SectionTitle>Top bar</SectionTitle>
+      <p className="px-[0.5rem] text-[0.95rem] text-white/50">Choose which sections appear in the top bar. Home and Settings always stay so you can never lock yourself out.</p>
+      {TABS.filter((t) => !ALWAYS_TABS.includes(t)).map((t) => <ToggleRow key={t} label={`${TAB_ICONS[t] || ''}  ${TAB_NAMES[t] || t}`} value={!hidden.includes(t)} onChange={(v) => toggleTab(t, v)} />)}
+      <SettingRow label="Show every section again" right="Reset ›" onSelect={() => updateSettings({ hiddenTabs: [] })} />
       {rows && <HomeRows onClose={() => setRows(false)} />}
       {wpMenu && (
         <Modal title="Wallpaper" onClose={() => setWpMenu(false)} width={44}>
@@ -96,11 +119,6 @@ function General() {
             <Button icon="🎞" onSelect={() => { setWpMenu(false); pickWallpaper('video'); }}>Choose a looping video…</Button>
             <p className="text-[1rem] text-white/50">Pictures: JPG, PNG, WebP. Videos: MP4 or WebM (muted, up to 600 MB). Video wallpapers use extra GPU — pick a short 1080p clip.</p>
           </div>
-        </Modal>
-      )}
-      {sleep && (
-        <Modal title="Sleep timer" onClose={() => setSleep(false)} width={40}>
-          <div className="grid grid-cols-3 gap-[0.8rem]">{[0, 15, 30, 45, 60, 90, 120, 180].map((m, i) => <Button key={m} autoFocus={i === 0} onSelect={() => { setSleepTimer(m); setSleep(false); }}>{m ? `${m} min` : 'Off'}</Button>)}</div>
         </Modal>
       )}
     </div>
@@ -257,8 +275,8 @@ function Network() {
     <div className={col}>
       <SectionTitle>Connection</SectionTitle>
       <SettingRow label="Internet connection" desc="Tests that this PC can reach the internet." right={online === null ? 'Checking…' : online ? '● Connected' : '⚠ Offline — Retest ›'} onSelect={check} />
-      <SectionTitle>Movie & series data (TMDB)</SectionTitle>
-      <TextField label="TMDB API key" mask value={s.tmdbKey} placeholder="Free key from themoviedb.org → Settings → API" onChange={(v) => updateSettings({ tmdbKey: v }).then(() => toast(v ? 'TMDB key saved (encrypted)' : 'TMDB key removed', 'ok'))} />
+      <SectionTitle>Movie & series data (TMDB, optional)</SectionTitle>
+      <TextField label="TMDB API key" mask value={s.tmdbKey} placeholder="Optional · free key from themoviedb.org → Settings → API" onChange={(v) => updateSettings({ tmdbKey: v }).then(() => toast(v ? 'TMDB key saved (encrypted)' : 'TMDB key removed', 'ok'))} />
       <p className="px-[0.5rem] text-[0.95rem] text-white/40">Stored encrypted with Windows data protection. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <SectionTitle>YouTube</SectionTitle>
       <TextField label="YouTube Data API key (optional)" mask value={s.youtubeKey} placeholder="Enables in-app YouTube search & trending" onChange={(v) => updateSettings({ youtubeKey: v }).then(() => toast('YouTube key saved', 'ok'))} />

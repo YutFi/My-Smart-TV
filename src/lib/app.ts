@@ -38,7 +38,11 @@ export function toast(msg: string, kind: Toast['kind'] = 'info', ms = 3800) {
 
 // ---------------- router ----------------
 export interface Route { page: string; params?: any; fk?: string }
-export const TABS = ['home', 'anime', 'live', 'movies', 'series', 'sports', 'apps', 'youtube', 'music', 'media', 'favorites', 'search', 'settings'] as const;
+// Home and Settings can never be hidden from the top bar
+export const ALWAYS_TABS: readonly string[] = ['home', 'settings'];
+export const TAB_NAMES: Record<string, string> = { home: 'Home', anime: 'Anime', live: 'Live TV', sports: 'Sports', apps: 'Apps', youtube: 'YouTube', music: 'Music', media: 'My Media', favorites: 'Favorites', search: 'Search', settings: 'Settings' };
+export const TAB_ICONS: Record<string, string> = { home: '🏠', anime: '🌸', live: '📺', sports: '⚽', apps: '🧩', youtube: '▶️', music: '🎵', media: '💾', favorites: '⭐', search: '🔍', settings: '⚙️' };
+export const TABS = ['home', 'anime', 'live', 'sports', 'apps', 'youtube', 'music', 'media', 'favorites', 'search', 'settings'] as const;
 export const routeStore = createStore<{ route: Route; stack: Route[] }>({ route: { page: 'home' }, stack: [] });
 export const useRoute = () => useStore(routeStore);
 

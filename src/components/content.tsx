@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Art, Card, Focusable } from './ui';
+import { Art, Card, Focusable, TileGo } from './ui';
 import { api, type Game, type Title } from '../lib/api';
 import { channelRequest, localRequest, nav, pid, playMedia, toast } from '../lib/app';
 import { STREAMING_APPS, type HistoryItem, type ListItem } from '../../shared/types';
@@ -105,6 +105,7 @@ export function AppTile({ app, fk, autoFocus }: { app: (typeof STREAMING_APPS)[n
         <span className="px-[0.4rem] text-center text-[1.75rem] font-black leading-none tracking-tight text-white drop-shadow-lg">{app.text}</span>
         {native && <span className="absolute left-[0.6rem] top-[0.5rem] rounded bg-black/45 px-[0.4rem] py-[0.05rem] text-[0.7rem] font-bold text-white/90">🖥 DESKTOP APP</span>}
         <span className="absolute bottom-[0.45rem] right-[0.7rem] text-[0.75rem] font-semibold text-white/70">{app.name}</span>
+        <TileGo className="right-[0.6rem] top-[0.5rem]" />
       </Focusable>
     </div>
   );
@@ -123,6 +124,7 @@ export function SiteTile({ it, fk, onKey }: { it: ListItem; fk: string; onKey?: 
         {icon && <img src={icon} alt="" className="mr-[0.4rem] h-[3rem] w-[3rem] drop-shadow-lg" draggable={false} />}
         <span className="clamp-2 px-[0.6rem] text-center text-[1.5rem] font-black leading-tight tracking-tight text-white drop-shadow-lg">{it.title}</span>
         <span className="absolute bottom-[0.45rem] left-[0.7rem] text-[0.75rem] font-semibold text-white/70">{it.kind === 'uwp' ? '🧩' : isExe ? '🖥' : '🌐'} {host}</span>
+        <TileGo className="right-[0.6rem] top-[0.5rem]" />
       </Focusable>
     </div>
   );
@@ -145,7 +147,7 @@ export function GameCard({ g, fk, onSelect }: { g: Game; fk: string; onSelect?: 
   );
   return (
     <div className="shrink-0 px-[0.55rem] py-[0.9rem]" style={{ width: '22.6rem' }}>
-      <Focusable fk={fk} onSelect={onSelect || (() => nav.go('sports'))} className="f-card flex flex-col rounded-[1rem] bg-gradient-to-br from-ink-600 to-ink-800 p-[1rem]" style={{ width: '21.5rem', height: '11.5rem' }}>
+      <Focusable fk={fk} onSelect={onSelect || (() => nav.go('sports'))} className="f-card relative flex flex-col rounded-[1rem] bg-gradient-to-br from-ink-600 to-ink-800 p-[1rem]" style={{ width: '21.5rem', height: '11.5rem' }}>
         <div className="flex items-center justify-between text-[0.8rem] font-bold uppercase tracking-wide text-white/60"><span className="clamp-1">{g.league}</span>{live ? <span className="rounded bg-red-600 px-[0.4rem] text-white">LIVE</span> : <span>{g.state === 'post' ? 'FT' : ''}</span>}</div>
         <div className="mt-[0.5rem] flex flex-1 items-center gap-[0.4rem]">
           {team(g.home)}
@@ -153,6 +155,7 @@ export function GameCard({ g, fk, onSelect }: { g: Game; fk: string; onSelect?: 
           {team(g.away)}
         </div>
         <div className="text-center text-[0.85rem] text-accent-cyan">{g.state === 'pre' ? `${fmtDay(g.date)} · ${fmtClock(g.date)}` : g.status}</div>
+        <TileGo className="bottom-[0.6rem] right-[0.6rem] !h-[2rem] !w-[2rem] !text-[0.85rem]" />
       </Focusable>
     </div>
   );

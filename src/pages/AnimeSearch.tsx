@@ -73,9 +73,9 @@ export function AnimeSearch() {
 
   const feedRow = (title: string, subtitle: string, list: typeof trending, prefix: string) => {
     const items = arrange(groupResults(list.data || []), filters, 'popularity', '');
-    if (list.loading) return <Row title={title} subtitle="Loading…"><div className="h-[6rem]" /></Row>;
-    if (list.error) return <Row title={title} subtitle={subtitle}><Card fk={`${prefix}:retry`} shape="wide" title="Could not load this list" sub="Press to retry" icon="↻" onSelect={list.reload} /></Row>;
-    return items.length ? <Row title={title} subtitle={subtitle}>{items.map((g) => <ResultCard key={g.key} g={g} fk={`${prefix}:${g.key}`} onOpen={() => show(g)} />)}</Row> : null;
+    if (list.loading) return <Row flush title={title} subtitle="Loading…"><div className="h-[6rem]" /></Row>;
+    if (list.error) return <Row flush title={title} subtitle={subtitle}><Card fk={`${prefix}:retry`} shape="wide" title="Could not load this list" sub="Press to retry" icon="↻" onSelect={list.reload} /></Row>;
+    return items.length ? <Row flush title={title} subtitle={subtitle}>{items.map((g) => <ResultCard key={g.key} g={g} fk={`${prefix}:${g.key}`} onOpen={() => show(g)} />)}</Row> : null;
   };
 
   return (
@@ -114,10 +114,10 @@ export function AnimeSearch() {
             <Pill fk="f:manage" onSelect={() => nav.go('settings', { section: 'sources' })}>⚙ Manage sources</Pill>
           </div>
 
-          <div className="-mx-[3rem]">
+          <div className="-mr-[3rem]">
             {searching ? (
               <>
-                <div className="flex flex-wrap items-center gap-[0.6rem] px-[3.5rem] pb-[0.4rem]">
+                <div className="flex flex-wrap items-center gap-[0.6rem] pb-[0.4rem] pl-[0.5rem] pr-[3.5rem]">
                   {providers.map((p) => (
                     p.phase === 'failed'
                       ? <Pill key={p.id} fk={`retry:${p.id}`} onSelect={() => retry(p.id)}>⚠ {p.name}: {p.error} — Retry</Pill>
@@ -125,14 +125,14 @@ export function AnimeSearch() {
                   ))}
                 </div>
                 {shown.length > 0 && (
-                  <div data-testid="results" className="grid gap-x-[0.2rem] px-[3rem]" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(14.6rem, 1fr))' }}>
+                  <div data-testid="results" className="grid gap-x-[0.2rem] pl-[0rem] pr-[3rem]" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(14.6rem, 1fr))' }}>
                     {shown.slice(0, 60).map((g) => <ResultCard key={g.key} g={g} fk={`res:${g.key}`} onOpen={() => show(g)} />)}
                   </div>
                 )}
                 {!shown.length && loading && <Loading label="Searching…" />}
-                {!shown.length && !loading && providers.length > 0 && <div className="px-[3.5rem] py-[1rem] text-[1.2rem] text-white/55">No title information found for “{query}”{filters.type !== 'all' || filters.genre || filters.year ? ' with these filters' : ''}. You can still search the websites below.</div>}
+                {!shown.length && !loading && providers.length > 0 && <div className="py-[1rem] pl-[0.5rem] pr-[3.5rem] text-[1.2rem] text-white/55">No title information found for “{query}”{filters.type !== 'all' || filters.genre || filters.year ? ' with these filters' : ''}. You can still search the websites below.</div>}
                 {direct.length > 0 && (
-                  <Row title={`Search websites for “${query}”`} subtitle="Opens each website's own search. Availability not confirmed.">
+                  <Row flush title={`Search websites for “${query}”`} subtitle="Opens each website's own search. Availability not confirmed.">
                     {direct.map((r) => <Card key={r.key} fk={`direct:${r.key}`} shape="wide" width={17} title={r.name} sub={classLabel(r.classification as SourceClass)} icon="🔎" onSelect={() => openSiteRow(r, query)} />)}
                   </Row>
                 )}
