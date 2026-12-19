@@ -174,6 +174,8 @@ export const api = {
     restore: (): Promise<{ ok: boolean; error?: string }> => inv('system:restore'),
     logs: (): Promise<string> => inv('system:logs'),
     openLogs: () => inv('system:openLogs'),
+    updateStatus: (): Promise<{ state: 'none' | 'available' | 'downloading' | 'ready'; version: string; percent: number }> => inv('system:updateStatus'),
+    installUpdate: () => inv('system:installUpdate'),
     checkUpdate: (feed: string): Promise<{ state: string; message: string }> => inv('system:checkUpdate', feed),
   },
   on: (ch: string, cb: (p: any) => void) => (window.tv ? window.tv.on(ch, cb) : () => undefined),

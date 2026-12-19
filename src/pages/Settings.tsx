@@ -347,7 +347,7 @@ function System() {
       {i?.drives?.map((d: any) => <div key={d.letter} className="flex justify-between rounded-lg bg-white/5 px-[1.4rem] py-[0.6rem] text-[1.1rem]"><span>{d.type === 'removable' ? '🔌' : d.type === 'network' ? '🌐' : '💽'} {d.letter} {d.label}</span><span className="text-white/60">{fmtBytes(d.free)} free / {fmtBytes(d.size)}</span></div>)}
       {i && <div className="px-[0.5rem] text-[0.95rem] text-white/40">App data: {i.dataPath} · database {fmtBytes(i.dbBytes)}</div>}
       <SectionTitle>Updates</SectionTitle>
-      <ToggleRow label="Install updates automatically" desc="Checks for new versions when the app starts and every few hours. A new version downloads in the background and installs the next time you close MY SMART TV." value={s.autoUpdates} onChange={(v) => updateSettings({ autoUpdates: v })} />
+      <ToggleRow label="Look for updates automatically" desc="Checks for new versions when the app starts and every few hours. When one is found, an “Update available” prompt appears — click it to download and install." value={s.autoUpdates} onChange={(v) => updateSettings({ autoUpdates: v })} />
       <SettingRow label="Check for updates" desc={upd || 'Checks GitHub releases, or the update server in Settings → Network if you set one.'} right="Check ›" onSelect={async () => { setUpd('Checking…'); const r = await api.system.checkUpdate(s.updateServer); setUpd(r.message); }} />
       <SectionTitle>Backup</SectionTitle>
       <SettingRow label="Back up settings & data" desc="Saves profiles, favorites, history, playlists and settings to a file." right="Back up ›" onSelect={async () => { const r = await api.system.backup(); if (r.ok) toast(`Backup saved to ${r.path}`, 'ok', 6000); else if (r.error) toast(r.error, 'error'); }} />

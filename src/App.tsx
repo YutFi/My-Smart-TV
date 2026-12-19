@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
+import { UpdatePrompt } from './components/UpdatePrompt';
 import { appStore, loadLists, nav, reloadProfiles, routeStore, toast, TABS, updateSettings, useApp, useRoute, playMedia, channelRequest, isKids } from './lib/app';
 import { configureNav, initNav, setDefaultBack, setDefaultHome, useKeys } from './lib/nav';
 import { Background, TopNav, Toasts } from './components/Shell';
@@ -93,8 +94,6 @@ export default function App() {
 function AppInner() {
   const { settings, profile, profiles, loaded } = useApp();
   const [picking, setPicking] = useState(false);
-  // An update has finished downloading in the background; it installs when the app closes.
-  useEffect(() => api.on('update:ready', (p: { version: string }) => toast(`Version ${p.version} is ready. It installs when you close the app.`, 'ok', 8000)), []);
   const [gate, setGate] = useState(false);
   const [power, setPower] = useState(false);
   const [needSetup, setNeedSetup] = useState(false);
@@ -193,6 +192,7 @@ function AppInner() {
       <Splash />
       <PlayerHost />
       <Screensaver />
+      <UpdatePrompt />
       <Toasts />
       <div className="hidden" aria-hidden>{profiles.length}</div>
     </div>
