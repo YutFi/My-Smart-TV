@@ -19,6 +19,7 @@ import * as appsSvc from './services/apps';
 import * as spicetify from './services/spicetify';
 import * as brave from './services/brave';
 import { registerSearchIpc } from './search/ipc';
+import * as freeMusic from './services/freemusic';
 import { siteIcon } from './services/siteIcon';
 
 export const allowedFiles = new Set<string>();
@@ -225,6 +226,9 @@ export function registerIpc(hooks: { applyDisplay: () => void; setDesktopMode: (
     const j = await fetchJson<any[]>(u.toString(), 15000);
     return j.filter((s) => s.url_resolved).map((s) => ({ id: s.stationuuid, name: s.name, url: s.url_resolved, logo: s.favicon || '', tags: s.tags || '', country: s.countrycode, codec: s.codec }));
   });
+
+  handle('music:archive', (_e, q: string) => freeMusic.searchArchive(String(q || '')));
+  handle('music:archiveTracks', (_e, id: string) => freeMusic.archiveTracks(String(id || '')));
 
   // ---------- launching ----------
   handle('launch:url', (_e, url: string, opts) => launcher.launchUrl(url, opts));

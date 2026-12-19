@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
+import { initMusic } from './lib/music';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { appStore, loadLists, nav, reloadProfiles, routeStore, toast, TABS, updateSettings, useApp, useRoute, playMedia, channelRequest, isKids } from './lib/app';
 import { configureNav, initNav, setDefaultBack, setDefaultHome, useKeys } from './lib/nav';
@@ -114,6 +115,7 @@ function AppInner() {
         if (s.setupDone && last && (!s.askProfileOnStart || ps.length === 1) && !last.hasPin) { appStore.set({ profile: last }); await loadLists(); }
         else if (s.setupDone && ps.length === 1 && !ps[0].hasPin) { appStore.set({ profile: ps[0] }); await loadLists(); }
         setNeedSetup(!s.setupDone);
+        if (s.setupDone) initMusic(s.resumeMusic);
         if (s.resumeLastRoute && (TABS as readonly string[]).includes(s.lastRoute) && s.setupDone) routeStore.set({ route: { page: s.lastRoute }, stack: [] });
       } catch (e: any) { toast('Could not start: ' + e.message, 'error', 8000); }
     })();
